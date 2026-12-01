@@ -27,11 +27,12 @@ environment variables, exit codes, and common workflows. All global flags (`--fo
 `unity command` (and its subcommands), `unity job`, and `unity mcp` share one target resolver, which reads its selectors in this order:
 
 1. `--runtime <pattern>`, then `--runtime-path <path>` — these target a running **Unity Player build**, not an Editor, and are read **before** `--project-path`. Supply a runtime selector and `--project-path` together and the runtime wins, so pass only the one you mean.
-2. `--port <number>`, `--pid <number>`, `--instance <name>` — pin one running Editor: the port its Pipeline server listens on, its process id, or its Multiplayer Play Mode instance name or `vpId`. Every pin you pass, and `--project-path` beside them, must match the same Editor. A pin skips steps 3 and 4 below, so it reaches a clone while its main Editor is open. A pin that matches no running Editor fails with `EDITOR_NOT_RUNNING` (exit 12), lists the running Editors with their port and pid, and carries them as `data.candidates`. A pin beside `--runtime` or `--runtime-path` is a usage error (exit 2). With a pin, `UNITY_PROJECT_PATH` is ignored.
+2. `--port <number>`, `--pid <number>`, `--instance <name>` — pin one running Editor: the port its Pipeline server listens on, its process id, or its Multiplayer Play Mode instance name or `vpId`. Every pin you pass must match the same Editor; `--project-path` beside them limits the match to that project's Editor and its MPPM players. Without `--project-path`, `--instance` searches every running Editor, since another Editor may share the name; so do `--port` and `--pid` outside the Editor's project folder. On Unity 6 (6000.x) Editors that is a scan of every process, a second or more on each call, while Unity 7 Editors answer `--port` and `--pid` without a scan. A pin skips steps 3 and 4 below, so it reaches a clone while its main Editor is open. A pin that matches no running Editor fails with `EDITOR_NOT_RUNNING` (exit 12), lists the running Editors with their port and pid, and carries them as `data.candidates`. A pin beside `--runtime` or `--runtime-path` is a usage error (exit 2). With a pin, `UNITY_PROJECT_PATH` is ignored.
 3. `--project-path <path>` — the Editor selector. With the flag absent, `UNITY_PROJECT_PATH` stands in for it.
 4. Otherwise, the running Editor whose project directory **contains the current working directory**. With a project nested inside another, the deepest match wins.
+5. Otherwise, outside any project, the project the last successful call from this working directory reached, while its Editor is running. The CLI records only that project path, in `cli-editor-targets.json` in its app-data folder, and reads the port and token from the project's descriptor each time. A `--port` or `--pid` pin without `--project-path` also looks in that project and its MPPM clones before searching. An entry whose Editor has closed is dropped, and the CLI falls back to searching every running Editor.
 
-**Pass `--project-path` whenever more than one Editor may be running.** Relying on step 4 means the target depends on the shell's cwd, which is rarely what an agent intends and is invisible in the command it ran. An agent working in its own worktree can instead prefix each call with `UNITY_PROJECT_PATH=<that worktree's full project path>`. An `export` only lasts as long as the shell, and most agent tools start a fresh shell for each command. `unity status` and `unity recompile` honor the variable too.
+**Pass `--project-path` on every call.** It is the fastest and least ambiguous selector; the pins are a convenience for when the user names one. Relying on step 4 means the target depends on the shell's cwd, which is rarely what an agent intends and is invisible in the command it ran. An agent working in its own worktree can instead prefix each call with `UNITY_PROJECT_PATH=<that worktree's full project path>`. An `export` only lasts as long as the shell, and most agent tools start a fresh shell for each command. `unity status` and `unity recompile` honor the variable too.
 
 > `unity pipeline install` and `unity pipeline upgrade` take `--project-path` too, but they do **not** use this resolver — they pick among the editors that actually need the operation, showing an interactive selector on a terminal and a different, candidate-listing error without `data.candidates` otherwise. Everything below describes the shared resolver only.
 
@@ -80,7 +81,7 @@ All four are present only when the installed `com.unity.pipeline` publishes them
 
 **The resolver does not treat a clone as a separate candidate.** Step 4 above collapses a project's own clones into its main Editor, so a project running virtual players resolves the way it did before MPPM was visible rather than failing `AMBIGUOUS_EDITOR`. Two consequences worth knowing:
 
-- To drive a specific player, pass `--instance <instanceName>` (or its `vpId`), as in `unity command editor status --instance "Player 2"`. Passing its clone directory to `--project-path` works too: take `projectPath` for the row whose `instanceName` is that player. Both bypass the collapse.
+- To drive a specific player, pass its clone directory to `--project-path`: take `projectPath` for the row whose `instanceName` is that player. Naming the main project and the player works too, with no scan: `unity command editor status --project-path /path/to/MyProject --instance "Player 2"`. Both bypass the collapse.
 - A clone whose main Editor is **not** reachable is still offered as a candidate, since it is then the only way to reach that project.
 
 ### MCP — Model Context Protocol server (AI agent integration)
@@ -306,8 +307,8 @@ unity skill install cursor --local
 
 # Install only the named skills (repeat --skill, or give a comma list)
 unity skill install cursor --skill new-unity-project
-unity skill install cursor --skill ui --skill localization
-unity skill install cursor --skill ui,localization
+unity skill install cursor --skill ui --skill localize-unity-project
+unity skill install cursor --skill ui,localize-unity-project
 
 # Overwrite an existing install without prompting; preview without writing
 unity skill install claude-code --yes
@@ -341,7 +342,7 @@ unity skill refresh --yes
 unity skill refresh --dry-run
 ```
 
-Every install is tracked, so `unity skill refresh` re-renders all of them at once and drops tracking for any whose location has since disappeared. **Run it after `unity self-update`** — the embedded skill ships with the binary, so an updated CLI leaves previously-installed copies stale until they're refreshed. For one client, without prompting, `unity skill sync <client>` does the same and is what the agent plugin runs.
+Every install is tracked, so `unity skill refresh` re-renders all of them at once and drops tracking for any whose location has since disappeared. It also installs the `unity-pipeline` skill for each client with a global `unity-cli` copy that never had it, unless you disabled it. **Run it after `unity self-update`** — the embedded skill ships with the binary, so an updated CLI leaves previously-installed copies stale until they're refreshed. For one client, without prompting, `unity skill sync <client>` does the same and is what the agent plugin runs.
 
 Two safety behaviors: writing through a symlink is refused rather than followed, and `--local` from your home directory warns first, since for most clients that either duplicates the global install or writes somewhere the client never reads.
 
@@ -355,20 +356,24 @@ If you last installed the Codex skill with an older CLI, `unity skill refresh` m
 unity skill sync                       # the client of the agent running the command
 unity skill sync claude-code           # name the client
 unity skill sync opencode --format json
-unity skill sync --hook                # a session-start hook document; always exits 0
+unity skill sync --hook                # only inside a session-start hook; always exits 0
 unity skill sync --dry-run             # which skills would change, nothing written
 ```
 
 - **It only touches copies it manages.** A copy you edited, a disabled skill, and a skill a client plugin already ships are left alone, exactly as a non-interactive `unity skill install` leaves them. There is no `--yes` or `--force`.
 - **It is cheap when nothing changed.** After a run that reached the pinned repository, it records this CLI's version and pin for the client. Until either changes, later runs answer from that record with no download. A run after `unity self-update` or a new pin syncs again. An offline run installs what it can and tries again next time.
 - **The client.** With none named, it reads the agent from its environment: Claude Code, GitHub Copilot (the `vscode` client), Codex, Grok, OpenCode, Cursor, Windsurf, Cline, Antigravity and Qwen Code. When it can't tell, it exits `2` asking for a client name (`--hook` prints that as context and exits `0`).
-- **Output.** `--format json` writes `data` with `client`, `changed` (the skill names it installed or updated), `upToDate`, `offline`, `dryRun` and `message`, the one line an agent should read, or `null`. `--hook` prints nothing when nothing changed, else a JSON document with that line under `additionalContext` and `hookSpecificOutput.additionalContext` (`hookEventName` `SessionStart`), the shapes Claude Code, VS Code and the GitHub Copilot CLI read. A failure under `--hook` becomes one line of context, never a failed session start.
+- **`--hook` is for hooks.** It installs exactly what a plain `unity skill sync` installs, then prints the hook document. Inside Claude Code, a run outside a real hook (an agent's own shell, which has no `CLAUDE_PROJECT_DIR`) installs nothing and prints a line naming `unity skill sync --dry-run` instead. To see what a sync would change, use `--dry-run`.
+- **A global copy hides the project's own.** Claude Code loads a skill from `~/.claude/skills` instead of a project skill of the same name. When a global copy the CLI manages hides one in the current project's `.claude/skills`, the sync warns and names `unity skill disable <skill> --client claude-code`. `--format json` lists those names in `shadowedProjectSkills`, and `unity skill install --list` notes them too.
+- **Output.** `--format json` writes `data` with `client`, `changed` (the skill names it installed or updated), `upToDate`, `offline`, `dryRun`, `shadowedProjectSkills` and `message`, the one line an agent should read, or `null`. `--hook` prints nothing when nothing changed, else a JSON document with that line under `additionalContext` and `hookSpecificOutput.additionalContext` (`hookEventName` `SessionStart`), the shapes Claude Code, VS Code and the GitHub Copilot CLI read. A failure under `--hook` becomes one line of context, never a failed session start.
 
 When an agent without the plugin's hook runs `unity` and the Unity skills it installed are older than this CLI's pin, the CLI says so once a day, naming `unity skill sync <client>` (an `AGENT_SKILLS_OUTDATED` entry in the envelope's `notifications` under `--format json`, with `remediation.requiresUserApproval: false`, since the sync never overwrites an edited copy). `UNITY_NO_AGENT_HINTS` turns it off with the other agent tips.
 
+When an agent runs `unity command` without the `unity-pipeline` skill, the CLI names it once a day, after a failed run too: `unity skill install <client> --skill unity-pipeline` (an `AGENT_PIPELINE_SKILL_MISSING` entry under `--format json`, with `remediation.requiresUserApproval: true`). A person running `unity command` in a terminal gets the same tip once a day on stderr, never in CI or under `--quiet`, `--format json` or `ndjson`.
+
 #### skill show — read the skill without installing it
 
-`unity skill show` prints the embedded skill straight to stdout — no prompt, no file written, no network call — for a client (or an agent already reading this skill) that only wants the content, not a filesystem write it may not be permitted to make.
+`unity skill show` prints a skill straight to stdout without installing it, for a client (or an agent already reading this skill) that only wants the content, not a filesystem write it may not be permitted to make.
 
 ```bash
 # The skill's main file (default)
@@ -380,14 +385,15 @@ unity skill show --list
 # Show one specific file from that list
 unity skill show --path references/auth-license-cloud.md
 
-# Another embedded skill (unity-cli is the default; new-unity-project is the other)
+# Another skill: any skill install or sync would write (unity-cli is the default)
 unity skill show --skill new-unity-project
+unity skill show --skill unity-pipeline --list
 
 # Machine-readable — { path, content, files }; path/content are null for --list
 unity skill show --format json
 ```
 
-An unrecognized `--path` fails with a usage error (exit 2) naming the available paths. An unknown `--skill` fails the same way, naming the embedded skills.
+`unity-cli` and `new-unity-project` are embedded in the binary: showing them needs no network. Any other skill is read from the pinned Unity-Technologies/skills commit and checked against the pin, as an install reads it, but written nowhere; offline, that fails with exit 1. An unrecognized `--path` fails with a usage error (exit 2) naming the available paths. An unknown `--skill` fails the same way, naming every skill there is.
 
 #### skills / disable / enable — turn one skill off without uninstalling it
 
@@ -417,6 +423,26 @@ Disabling renames the skill's main file to `SKILL.md.disabled` and records the c
 
 An unknown skill name fails with a usage error (exit 2) listing the names that *are* installed. A skill still installed in the pre-2026 single-file layout is skipped with a pointer to `unity skill refresh`, which migrates it to a directory first.
 
+#### skill uninstall: remove skills the CLI installed
+
+`unity skill uninstall` deletes skill copies this CLI wrote, and their tracking. Run it only when the user asks to remove skills.
+
+```bash
+# One skill, everywhere it is installed, or for one client
+unity skill uninstall unity-pipeline
+unity skill uninstall unity-cli --client claude-code
+
+# Every skill the CLI installed; preview first
+unity skill uninstall --all --dry-run
+unity skill uninstall --all
+```
+
+- **It deletes only what it wrote.** It removes the files the install recorded, then each folder that leaves empty. A file you added stays, with its folder, and a warning names it.
+- **An edited copy stays.** A copy that changed since the CLI wrote it is kept (`kept-edited`), and so is an old install the CLI recorded no checksum for. `--force` removes it anyway: use it only after the user agrees.
+- **Local copies stay with their project.** A `--local` copy is in reach only from inside the project that holds it, subfolders included, whether you name the skill or pass `--all`. Run from a parent folder or another repository, the command never deletes a project's `.claude/skills`, and a skill installed only there reports as not installed.
+- **It isn't permanent.** A later `unity skill install`, `refresh` or `sync` can add the skill back. To keep a skill off, use `unity skill disable`, which those commands respect.
+- **Output.** `--format json` writes one record per tracked copy with `skill`, `client`, `local`, `path` and `action` (`removed`, `would-remove`, `kept-edited` or `skipped`). Name a skill or pass `--all`, not both: anything else is a usage error (exit 2).
+
 ---
 
 ### Plugin — manage optional CLI-adjacent tools
@@ -437,6 +463,7 @@ unity plugin install ugs
 
 # Remove a CLI-managed copy (never a PATH install the CLI didn't create; prompts unless -y/--yes)
 unity plugin remove plastic --yes
+unity plugin uninstall plastic --yes   # alias of `plugin remove`, CLI 1.1.0 and later
 
 # Update everything with a managed install to the newest compatible version
 unity plugin upgrade
@@ -574,12 +601,18 @@ unity pipeline install --version 0.3.0-exp.1
 # Requires the package to be installed already.
 unity pipeline upgrade
 unity pipeline upgrade --project-path /path/to/MyProject
+unity pipeline upgrade --force          # upgrade on an Editor the package can't start on (see below)
+unity pipeline upgrade --no-skill       # leave the unity-pipeline agent skill as it is
 
 # List every version published to the Unity registry, newest first (marks the current latest)
 unity pipeline list-versions --format json
 ```
 
-`pipeline install` options: `--project-path <path>`, `--force`, `--version <version>`. The package is resolved from the Unity registry and written to `Packages/manifest.json`. Unlike `pipeline install --force` (which always rewrites to latest), `upgrade` compares the pinned version first.
+`pipeline install` options: `--project-path <path>`, `--force`, `--version <version>`, `--no-skill`. The package is resolved from the Unity registry and written to `Packages/manifest.json`. Unlike `pipeline install --force` (which always rewrites to latest), `upgrade` compares the pinned version first.
+
+After a successful run, `install` and `upgrade` also install or update the `unity-pipeline` agent skill, globally, for the agent running the command and for every client that already has a Unity skill. A copy you edited is kept. `--no-skill` skips this step.
+
+**Unity 6000.5.0 to 6000.5.2:** the package can't start its server on those Editors (fixed in 6000.5.3f1), so a project there never becomes drivable and `unity status` stays `STATUS_PIPELINE_LOAD_PENDING`. `pipeline install` and `pipeline upgrade` refuse before writing the manifest: exit `6`, error code `PIPELINE_EDITOR_UNSUPPORTED`, with `data.engineVersion`, `data.fixedIn` and `data.remediation` (`unity install latest`). Update the Editor, then run the command again. An install that would not write the manifest (already installed, no `--force`) is not refused, and an explicit `--version` below 0.9.0 is allowed. `--force` installs or upgrades anyway and prints the same facts as a warning; use it only when the Editor is about to be updated.
 
 When multiple Editors are running, `install` and `upgrade` consider only the editors that actually need the operation (`install` → editors without the package; `upgrade` → editors behind the registry's latest). If exactly one needs it, that editor is chosen automatically; if none do, the command reports there's nothing to do; if several do, an interactive terminal shows a selector while non-interactive contexts (machine output, non-TTY, or `--non-interactive`) error and list the projects so you can pass `--project-path`.
 
@@ -837,7 +870,7 @@ unity status --until-ready --project-path ~/UnityProjects/megacity --format json
 unity status --until-ready --timeout 60 --format json
 ```
 
-Reads the lockfile the Pipeline package writes per running Editor (faster and more CI-friendly than `pipeline editors`). Each row names its project as `projectPath` and its Editor as `editorVersion`; `project` and `version` hold the same values and are deprecated. While an Editor is in Play mode, its row also carries `frameCount` and `playerLoopTicking` when the installed `com.unity.pipeline` reports them; `playerLoopTicking: false` outside a pause means the game is frozen (see the Play-mode verification loop reference). Stale-heartbeat instances are reported as `unreachable` without an HTTP probe. An Editor that is still starting up, or whose main thread a modal dialog freezes, is reported as `starting` rather than `ready` (the CLI probes the Editor’s main thread directly), so a script that polls `status` does not treat a booting or frozen Editor as ready. A frozen Editor that nothing has asked about for 60 seconds reads `unreachable` instead, because the Pipeline package refreshes its heartbeat only when asked. An Editor busy running another command still reads `ready`. Read the error code, not the exit code: `starting` yields `STATUS_NOT_READY`, and the failure codes below exit 6, except `STATUS_NO_INSTANCES` and `STATUS_ALL_UNREACHABLE`, which exit 12. When the Editor reports the dialog (Unity 6000.7 or later), the `starting` row carries `blockedBy` (`reason: "dialog"`, and `dialogs` with each one’s `level` and `title`, innermost last) and the code is `STATUS_BLOCKED_BY_DIALOG`: someone has to answer the dialog, so `--until-ready` stops at once instead of waiting. An older Editor can’t name it, so its row is plain `starting`. With `--format json`/`ndjson`, emits a `success: false` envelope (`STATUS_NO_INSTANCES` / `STATUS_PIPELINE_LOAD_PENDING` / `STATUS_NOT_READY` / `STATUS_BLOCKED_BY_DIALOG` / `STATUS_SAFE_MODE` / `STATUS_ALL_UNREACHABLE`) and a non-zero exit when no Editor is reachable, so CI scripts can gate on Editor availability. `STATUS_SAFE_MODE` means an Editor is in Safe Mode: its row is `unreachable` with `safeMode.compileErrors` (see [Recovering from Safe Mode](#recovering-from-safe-mode-connection-fails-because-of-compile-errors)). `STATUS_PIPELINE_LOAD_PENDING` means an Editor has the project open with the package in its manifest but hasn't loaded it yet (see [Getting an Editor to drive](#getting-an-editor-to-drive)).
+Reads the lockfile the Pipeline package writes per running Editor (faster and more CI-friendly than `pipeline editors`). Each row names its project as `projectPath` and its Editor as `editorVersion`; `project` and `version` hold the same values and are deprecated. While an Editor is in Play mode, its row also carries `frameCount` and `playerLoopTicking` when the installed `com.unity.pipeline` reports them; `playerLoopTicking: false` outside a pause means the game is frozen (see the Play-mode verification loop reference). Stale-heartbeat instances are reported as `unreachable` without an HTTP probe. An Editor that is still starting up, or whose main thread a modal dialog freezes, is reported as `starting` rather than `ready` (the CLI probes the Editor’s main thread directly), so a script that polls `status` does not treat a booting or frozen Editor as ready. A frozen Editor that nothing has asked about for 60 seconds reads `unreachable` instead, because the Pipeline package refreshes its heartbeat only when asked. An Editor busy running another command still reads `ready`, unless the OS window list shows a dialog of its process that the CLI recognizes (on Windows any message box with buttons, on macOS and Linux the Editor's known prompts): that row is `starting` with `blockedBy`, on every Editor version, with the dialog's `title` and no `level`. Read the error code, not the exit code: `starting` yields `STATUS_NOT_READY`, and the failure codes below exit 6, except `STATUS_NO_INSTANCES` and `STATUS_ALL_UNREACHABLE`, which exit 12. When the Editor reports the dialog (Unity 6000.7 or later), the `starting` row carries `blockedBy` (`reason: "dialog"`, and `dialogs` with each one’s `level` and `title`, innermost last) and the code is `STATUS_BLOCKED_BY_DIALOG`: someone has to answer the dialog, so `--until-ready` stops at once instead of waiting. An older Editor can’t name it, so its row is plain `starting`. With `--format json`/`ndjson`, emits a `success: false` envelope (`STATUS_NO_INSTANCES` / `STATUS_PIPELINE_LOAD_PENDING` / `STATUS_NOT_READY` / `STATUS_BLOCKED_BY_DIALOG` / `STATUS_SAFE_MODE` / `STATUS_ALL_UNREACHABLE`) and a non-zero exit when no Editor is reachable, so CI scripts can gate on Editor availability. `STATUS_SAFE_MODE` means an Editor is in Safe Mode: its row is `unreachable` with `safeMode.compileErrors` (see [Recovering from Safe Mode](#recovering-from-safe-mode-connection-fails-because-of-compile-errors)). `STATUS_PIPELINE_LOAD_PENDING` means an Editor has the project open with the package in its manifest but hasn't loaded it yet (see [Getting an Editor to drive](#getting-an-editor-to-drive)).
 
 **Waiting for ready: use `--until-ready`, not a polling loop.** After `unity open`, after `editor.playmode start` (which drops the Pipeline listener for about 8 seconds), or after a domain reload, `unity status --until-ready` keeps checking until a matching Editor reports `ready`, then prints the same envelope a plain `status` would, with exit 0. It works when no Editor exists yet at the moment you call it, as long as one appears before the timeout. `--port` and `--project-path` scope every check, so a ready Editor for another project never ends the wait. A `--project-path` that is an existing directory matches that project only, so pass the project's full path: an Editor open on a sibling checkout (`MyGame-lighting` next to `MyGame`) is another project and never matches it. A value that isn't a directory, such as the bare name `megacity`, matches any project path containing it, case-insensitively. `--timeout <seconds>` sets the budget (default 300; `0` takes one check). On timeout it exits 6 and the envelope reports the last state it saw, with that state’s usual code, so read `errors[0].code` exactly as you would for a plain `status`. `--timeout` without `--until-ready` is rejected (exit 2, `STATUS_TIMEOUT_REQUIRES_UNTIL_READY`). The batch-mode caveat above still applies: an Editor that `status` never lists is never reported ready, so `--until-ready` would wait out the whole budget for it.
 

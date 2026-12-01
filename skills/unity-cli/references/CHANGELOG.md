@@ -23,9 +23,13 @@ release's own dated section once the CLI actually ships it.
 - **MCP filter and groups**: `integration-advanced.md` says that with `--tool-groups`, a `--tools` or `--exclude-tools` entry also matches a group by its dotted or tool name (`--tools editor_playmode`), and that an `--exclude-tools` entry matching `unity-cli-status` hides it. Pending the CLI release that adds groups.
 - **MCP group filter**: `integration-advanced.md` documents `unity mcp --exclude-tool-groups <list>`, which hides whole Editor command groups and refuses a call to any of their commands, and says an `--exclude-tools` list keeps working with groups. Pending the CLI release that adds it.
 - **MCP annotation filter**: `integration-advanced.md` documents `unity mcp --exclude-annotations <list>`, which hides the Editor commands whose MCP annotations include `read-only`, `destructive`, `idempotent` or `open-world`, and refuses a call to one. Pending the CLI release that adds it.
+- **`skill uninstall`**: `integration-advanced.md` documents `unity skill uninstall <skill>` and `--all`, with `--client`, `--dry-run` and `--force`, and says it deletes only the files the CLI wrote and keeps an edited copy. It also says `skill show --skill` reads any skill an install writes, that `skill sync --hook` installs nothing outside a real Claude Code hook, and the warning when a global copy hides a project skill. Pending the CLI release that adds them.
+- **`unity-pipeline` skill install**: `integration-advanced.md` says `unity pipeline install` and `upgrade` install the `unity-pipeline` agent skill, documents `install --no-skill` and `upgrade --no-skill`, and documents the `AGENT_PIPELINE_SKILL_MISSING` tip after `unity command`. Pending the CLI release that adds them.
 
 ### Changed
 
+- **In a web chat, install nothing**: the main skill file tells agents in a web chat not to install the CLI or an Editor, and to give the user the commands to run on their own computer instead. CI runners and build machines still install as before.
+- **Load `unity-pipeline` before driving an Editor**: the main skill file now tells agents to load the `unity-pipeline` skill before using `unity command`, and how to install it. It replaces the line saying the package ships that skill, which package 1.0.0 does not.
 - **Slimmer main page and guardrails**: The main skill file keeps the search, Editor-driving and command-map content and moves global flags, environment variables, exit codes, common workflows, notes and the worktree recipe into `references/`. It adds a Guardrails section (ask first, restore point, no `console clear`, final console check and report).
 - **`recompile` exits 12 with no Editor**: `build-run-test.md` says `unity recompile` exits `12` (`EDITOR_UNREACHABLE`), not `7`, when no Editor answers, including while the Editor reloads after a fix. Treat `12` as worth retrying. `errors[0].code` is still `EDITOR_NOT_RUNNING`. Pending the CLI release that changes the exit code.
 - **`close` on a path that isn't a project fails**: `projects-templates.md` says `unity close` and `unity projects close` exit `11` with `PROJECTS_CLOSE_NOT_A_PROJECT` for a path with no `Assets` or `ProjectSettings` folder, where they used to succeed with `not_open`. Pending the CLI release that changes it.
@@ -33,6 +37,10 @@ release's own dated section once the CLI actually ships it.
 - **MCP tool groups**: `integration-advanced.md` says `unity mcp --tool-groups` lists one tool per Editor command group, which takes the command in `command` and its parameters in `args` and lists every command's parameters in its description, that `unity mcp configure` writes the option while an entry an older `configure` wrote keeps one tool per command and the allow list that names them, that `--tools` and `--exclude-tools` hide commands from their groups, and that commands which run code (`script_eval`, `exec`) stay their own tools. Pending the CLI release that adds groups.
 
 - **Kebab-case Pipeline command parameters**: `integration-advanced.md`, `playmode-verification-loop.md`, the `runtime-verify` skill and the `new-unity-project` skill spell Editor command parameters the way the Pipeline package now accepts them: `--enabled` (was `--enable`), `--output-path` for every capture command (was `--save_path` and `--output`), `--wait-id`, `--async-tests`, `--include-inline-image`, `--max-resolution`, and `find-type` and `on-met.capture` inside `job wait`. The Pipeline rejects the old spellings with `INVALID_COMMAND_ARGS`. Pending the `com.unity.pipeline` release that renames them.
+
+## CLI `1.1.0` (2026-11-25)
+
+Aligned to the CLI's `1.1.0` release. Cut automatically by the release that published it, from the skill as it stood in that release — so this entry covers the documentation changes that had already landed by then. Anything worth calling out individually is added here in a follow-up pass.
 
 ## CLI `1.0.1` (2026-11-16)
 

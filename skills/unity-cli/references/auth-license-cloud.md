@@ -83,23 +83,6 @@ Three behaviors worth knowing before scripting these:
 
 `unity auth default` resolves the project from `--project-path`, then `UNITY_PROJECT_PATH`, then the current directory, and errors if that path isn't a Unity project. Passing both an account and `--clear` is rejected.
 
-#### Access tokens for scripts and other tools
-
-`unity auth token` prints an access token from the CLI's sign-in, so a script, `curl` or another Unity tool can call Unity services as the signed-in user or service account without running its own sign-in. With `--format human` stdout holds the token and nothing else (`--quiet` keeps it), so capture it with that flag. Piped, the CLI defaults to `--format tsv`, which prints a `key`/`value` table of the same data as `--json` (`accessToken`, `expiresAt`, `authMode`), so a bare `$(unity auth token)` captures the table.
-
-```bash
-TOKEN=$(unity auth token --format human)
-curl -H "Authorization: Bearer $TOKEN" ...
-
-# The token, its expiry (ISO 8601) and the auth mode, in the envelope
-unity auth token --json
-```
-
-- **OAuth sign-in:** an expired access token is refreshed before it prints. When the session can't be refreshed, nothing prints and the command exits `3` with `NOT_SIGNED_IN` or `SESSION_EXPIRED`.
-- **Service account** (`UNITY_SERVICE_ACCOUNT_ID` / `UNITY_SERVICE_ACCOUNT_SECRET`, or `unity auth login --client-id`): prints the bearer Unity's token exchange mints for those credentials, scoped to the project ID in `UNITY_CLOUD_PROJECT` (an ID, not a name). With no project set it exits `2` (`AUTH_TOKEN_PROJECT_REQUIRED`), and with a value that is not an ID `AUTH_TOKEN_PROJECT_INVALID`, both without calling Unity. Rejected credentials exit `3` (`AUTH_TOKEN_SERVICE_ACCOUNT_REJECTED`); any other mint failure exits `6`.
-- **`--audience` and `--scope` are refused** (exit `2`, `AUTH_TOKEN_NARROWING_UNSUPPORTED`) until Unity's token service can mint a narrowed token, rather than handing out a broader one than asked for.
-- The token is short-lived: fetch it again rather than storing it. The CLI never writes it to its logs; keep it out of yours.
-
 #### Start the sign-in service for a plugin
 
 `unity auth broker ensure` makes sure the CLI's sign-in service (the auth broker) is running, starting it when nothing answers. It then connects as a sign-in would, so exit `0` means the CLI would use that service, not only that something answers. A plugin that reads the signed-in session through the broker runs it before it needs a token. It reads no credential and needs no sign-in.

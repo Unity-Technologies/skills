@@ -18,7 +18,7 @@ This skill works best with the Unity CLI driving an open Editor (the `unity-cli`
 - Create a restore point you can roll back to if your changes fail, because UI changes touch scenes, assets, and scripts at once: copy the scene and any files you'll change into `Temp/restore/` in the project. Unity doesn't import `Temp/`, and nothing outside the project changes.
 - Do only what's asked. Don't change unrelated assets or files. Avoid long explanations. A request to create UI asks for the deliverables in Step 4, so build all of them.
 - Never leave verification code in the user's script. Never build logging or detection into their scripts that they didn't ask for; the mock HUD test's `[UI check]` log line is part of the test, not of their scripts. To check behaviour in Play mode, read the values you need through `script eval`, as the framework guide's Checks section describes.
-- Use the Unity CLI to compile, read the Console, enter Play mode, and capture the Game view. For UI Toolkit, the guide lists the commands and flags a UI build needs, so load the `unity-cli` skill only if one of them fails; for uGUI and IMGUI, use the `unity-cli` skill. If the CLI can't reach the Editor, ask the user to focus the Unity Editor and tell you what the Console shows, because the Editor only imports and compiles new files when it's focused or told to recompile.
+- Use the Unity CLI to compile, read the Console, enter Play mode, and capture the Game view. [references/unity-cli-commands.md](references/unity-cli-commands.md) lists the commands and flags a UI build needs in every framework. Load the `unity-cli` skill when one of them fails, when the CLI can't reach the Editor, or for a command the file doesn't list. When a command fails, act on its exit code from that file's table. If no Editor answers (exit `12`) and `unity status` shows no Safe Mode, ask the user to focus the Unity Editor and tell you what the Console shows.
 
 ## Glossary
 
@@ -67,7 +67,7 @@ This skill works best with the Unity CLI driving an open Editor (the `unity-cli`
 
 ## Step 3: Read the guide
 
-Read the guide for the framework, then the doc pages it lists for what you're building:
+Read the guide for the framework and [references/unity-cli-commands.md](references/unity-cli-commands.md) in one parallel batch, then the doc pages the guide lists for what you're building:
 
 | Framework | Guide |
 |---|---|
@@ -106,7 +106,7 @@ The guides send you to these files when you need them:
 
 Do the following checks:
 
-1. Check that `console status` reports no compile failure, and that `console get --since <cursor> --level error`, from the cursor you noted in Step 1, returns no errors your changes caused. Errors that were already in the Console before you started are the user's: name them in the final report instead of fixing them.
+1. Check that `console status` reports no compile failure, and that `console get -- --since <cursor> --level error`, from the cursor you noted in Step 1, returns no errors your changes caused. Errors that were already in the Console before you started are the user's: name them in the final report instead of fixing them.
 2. Stop there unless the user asked for proof or a specific fault is suspected, because phase 1's tests and phase 2's review passes already checked the UI.
 3. If a specific fault is suspected, enter Play mode only once to chase it. Read the world through `script eval` (an element's `resolvedStyle` or `layout`, a `RectTransform.rect.size`) rather than adding logging, and take no screenshots.
 

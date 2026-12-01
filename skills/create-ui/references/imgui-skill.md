@@ -58,7 +58,7 @@ The doc pages cover the general rules. These are the ones that cause the errors 
 ## Checks
 
 1. The Console has no errors after the scripts compile.
-2. Open the window or select an object that uses the Inspector, and check that the Console stays free of the errors in the table above.
+2. Open the window or select an object that uses the Inspector, and check that the Console stays free of the errors in the table above. To review a window, capture it with `capture editor_window` from `references/unity-cli-commands.md`.
 3. For runtime overlays, enter Play mode, check through `script eval` that the component that draws the overlay is active and enabled, and check that the Console stays free of errors. Don't add logging to the script.
 
 If a check fails, reread the doc page for that script type before changing the code again.

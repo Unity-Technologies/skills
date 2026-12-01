@@ -116,6 +116,6 @@ Inspect the scene or prefab before answering or editing.
 1. The Console has no errors.
 2. Enter Play mode, and through `script eval` call `Canvas.ForceUpdateCanvases()`, then read the `RectTransform.rect.size` of each key element, because layout groups only resize their children when the canvas updates. Check that every size is above zero. Don't add logging to the controller script.
 3. The scene has exactly one EventSystem, with the input module that matches the project's input handling.
-4. Capture the Game view and review it against `references/ui-visual-design.md`. Save Game view captures with `unity command capture game_view --source screen --output-path Temp/UIReview/<name>.png`. The path is relative to the project folder, and Unity doesn't import `Temp/`.
+4. Capture the Game view in Play mode with the capture command in `references/unity-cli-commands.md`, passing the size from `UnityEditor.Handles.GetMainGameViewSize()`, and review it against `references/ui-visual-design.md`.
 
 If a check fails, reread the page for that component from the table at the top before changing the hierarchy again.
