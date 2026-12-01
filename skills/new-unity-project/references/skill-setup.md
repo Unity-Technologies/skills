@@ -18,7 +18,7 @@ setup:
   `unity skill install --list` names the clients and where each one installs. It installs the Unity
   skills from the Unity-Technologies/skills repository at the commit this CLI pins, and checks each
   one against that pin before it writes anything. To add only the missing skills, name each with
-  `--skill`, which repeats and takes a comma list (`--skill ui,localization`). The source is fixed in
+  `--skill`, which repeats and takes a comma list (`--skill ui,localize-unity-project`). The source is fixed in
   the CLI, so don't look for a flag to point it elsewhere. Offline, it installs only the two skills
   built into the CLI (`unity-cli` and `new-unity-project`), names the ones it couldn't install, and
   exits 0: run it again once the machine is online.

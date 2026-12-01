@@ -13,6 +13,6 @@ This skill has the agent run C# inside the user's open Unity Editor through `uni
 - **Local Editor only.** `unity command script eval` talks to the Editor open on this machine. It can't reach another machine or another user's Editor.
 - **Capability gate.** `script eval` is only available when the project's Pipeline package provides it.
 - **No remote code.** The agent runs C# it writes from this skill's own guides. Nothing downloaded from outside is executed.
-- **Named commands first.** Compiling, entering Play mode, capturing the Game view, installing a package, and running tests use their dedicated `unity command` instead of `script eval`.
+- **Named commands first.** Compiling uses `unity recompile`, and entering Play mode, checking that frames advance, capturing the Game view, installing a package, and running tests use their dedicated `unity command` instead of `script eval`.
 - **Scripts stay out of the project.** The C# files and the test script the agent runs are written to `Temp/`, not `Assets/`, so they aren't imported into the project or shipped in a build.
 - **One package, from the Editor.** The only package the skill adds is the UI Test Framework, without a version, so Package Manager uses the one that ships with the Editor and nothing is downloaded. The final report names it so the user can remove it.

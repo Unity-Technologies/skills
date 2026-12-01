@@ -18,7 +18,7 @@ Paths that start with `Assets/`, `Library/`, `Packages/`, or `Temp/` resolve to 
 
 ## Enable the package
 
-If `Packages/manifest.json` doesn't list it, run `unity command package add --name com.unity.ui.test-framework --confirm true` (no version, so Package Manager picks the one that ships with the Editor; no `--wait`, because the domain reload after the install drops the connection), poll `package status` until `completed`, then `script recompile_status`. It ships with the Editor, so adding it downloads nothing. Name the package in the final report so the user can remove it. This file has what a mock HUD test needs; read the package docs only if a step fails, and then read only the `.md` files in `Library/PackageCache/com.unity.ui.test-framework@*/Documentation~/`, nothing else in that package.
+If `Packages/manifest.json` doesn't list it, run `unity command package add -- --name com.unity.ui.test-framework --confirm true` (no version, so Package Manager picks the one that ships with the Editor; no `--wait`, because the domain reload after the install drops the connection), poll `package status` until `completed`, then run `unity recompile`. It ships with the Editor, so adding it downloads nothing. Name the package in the final report so the user can remove it. This file has what a mock HUD test needs; read the package docs only if a step fails, and then read only the `.md` files in `Library/PackageCache/com.unity.ui.test-framework@*/Documentation~/`, nothing else in that package.
 
 | When this step fails | Read in `Documentation~/` |
 |---|---|
@@ -157,14 +157,13 @@ printf '%s\n' 'UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();'
 u script eval --file Temp/save-scenes.cs | grep -q "scenes saved" || echo "warning: couldn't save the open scenes"
 # Read only what this run logs: console clear would also delete the user's own entries.
 c=$(u console status | grep -oE '"cursor": *[0-9]+' | grep -oE '[0-9]+$')
-log() { if [ -n "$c" ]; then u console get --since "$c" "$@"; else u console get --tail 60 "$@"; fi; }
-u script recompile > /dev/null
-for i in $(seq 1 60); do s=$(u script recompile_status); echo "$s" | grep -qE 'triggered|compiling' || break; sleep 2; done
-if echo "$s" | grep -qE 'error CS|"failed": *true|compilationFailed"?: *true'; then
-  echo "COMPILE ERRORS:"; echo "$s" | grep -oE '[^"]*error CS[^"]*' | head -10; exit 1
-fi
+log() { if [ -n "$c" ]; then u console get -- --since "$c" "$@"; else u console get -- --tail 60 "$@"; fi; }
+# Exit 0: compiled. 6: compile errors. 17: the Editor is busy, so retry. 12: no Editor answered.
+for i in 1 2 3; do r=$(unity recompile 2>&1); rc=$?; [ "$rc" -ne 17 ] && break; sleep 5; done
+if [ "$rc" -eq 6 ]; then echo "COMPILE ERRORS:"; echo "$r" | grep -E 'error CS' | head -10; exit 1; fi
+if [ "$rc" -ne 0 ]; then echo "recompile exit $rc: run unity status (Safe Mode, no Editor, or a dialog)"; echo "$r" | tail -5; exit 1; fi
 rm -rf Temp/UIStates
-u test run --mode "${2:-playmode}" --filter "$1" --async-tests true > /dev/null
+u test run -- --mode "${2:-playmode}" --filter "$1" --async-tests true > /dev/null
 sleep 3
 for i in $(seq 1 20); do
   t=$(u test status --format json | tr '\n' ' ')
@@ -184,26 +183,29 @@ ls Temp/UIStates 2>/dev/null || echo "no captures in Temp/UIStates"
 
 ## Capture in Play mode
 
-For the in-context capture, and for review passes without the test framework, copy this script to `Temp/capture-in-play.sh` and run it as one command: `bash Temp/capture-in-play.sh ingame [state ...]`. The first name captures the scene as it starts; for each further name, write `Temp/state-<name>.cs` (a C# file for `script eval` that sets that state through the controller and returns a short string) and the script runs it and captures `<name>`. It turns on auto tick and Run In Background (without it an unfocused Editor stays on frame 1) and checks that Play mode got past frame 1. If it's still on frame 1 it prints `FROZEN` and stops. Then skip the capture, mention it in the final report, and don't debug Play mode. When it stops Play mode, it puts the project's Run In Background value back and turns auto tick off. Captures are 1280×720; if the Game view isn't 16:9, set `GAME_W` and `GAME_H` to its size so they aren't stretched.
+For the in-context capture, and for review passes without the test framework, copy this script to `Temp/capture-in-play.sh` and run it as one command: `bash Temp/capture-in-play.sh ingame [state ...]`. The first name captures the scene as it starts; for each further name, write `Temp/state-<name>.cs` (a C# file for `script eval` that sets that state through the controller and returns a short string) and the script runs it and captures `<name>`. If the Editor is already playing or paused, it prints `USER SESSION` and stops, because that session is the user's: ask them to stop Play mode. Otherwise it turns on auto tick and Run In Background (without it an unfocused Editor stays on frame 1), waits for the Editor with `unity status --until-ready`, and checks with `job wait` that frames advance. If they don't, it prints `FROZEN` and stops. Then skip the capture, mention it in the final report, and don't debug Play mode. When it stops Play mode, it puts the project's Run In Background value back and turns auto tick off. Captures are 1280×720; if the Game view isn't 16:9, set `GAME_W` and `GAME_H` to the size that `return UnityEditor.Handles.GetMainGameViewSize();` returns through `script eval`, so they aren't stretched.
 
 ```bash
 #!/bin/bash
 # Usage: bash Temp/capture-in-play.sh <first-name> [state-name ...]
 cd "$(dirname "$0")/.." || exit 1
 u() { unity command "$@" 2>&1; }
-CAP() { mkdir -p Temp/UIReview; u capture game_view --source screen --width "${GAME_W:-1280}" --height "${GAME_H:-720}" --output-path "Temp/UIReview/$1.png" | grep -oE 'savedPath"?: *"?[^",}]*'; }
-printf '%s\n' 'return "frame=" + UnityEngine.Time.frameCount;' > Temp/frame.cs
-frame() { u script eval --file Temp/frame.cs | grep -oE 'frame=[0-9]+' | cut -d= -f2; }
+CAP() { mkdir -p Temp/UIReview; u capture game_view -- --source screen --width "${GAME_W:-1280}" --height "${GAME_H:-720}" --output-path "Temp/UIReview/$1.png" | grep -oE 'savedPath"?: *"?[^",}]*'; }
+# A session that's already playing or paused is the user's: don't change or stop it.
+if u editor status | grep -qE 'playMode"?: *"?(playing|paused)'; then echo "USER SESSION: the Editor is already in Play mode"; exit 3; fi
 # Stop Play mode, put back the project's Run In Background value, and turn auto tick off: both persist.
-finish() { u editor.playmode stop > /dev/null; u editor.playmode set_run_in_background --enabled false > /dev/null; u editor set_auto_tick --enabled false > /dev/null; }
+finish() { u editor.playmode stop > /dev/null; u editor.playmode set_run_in_background -- --enabled false > /dev/null; u editor set_auto_tick -- --enabled false > /dev/null; }
 u editor set_auto_tick > /dev/null
 # Without Run In Background an unfocused Editor stays on frame 1, even with auto tick.
 u editor.playmode set_run_in_background > /dev/null
 u editor.playmode start > /dev/null
-for i in $(seq 1 30); do u editor status | grep -qE 'playMode"?: *"?playing' && break; sleep 1; done
-for i in $(seq 1 8); do sleep 1; f=$(frame); [ "${f:-0}" -gt 1 ] && break; done
-if [ "${f:-0}" -le 1 ]; then echo "FROZEN at frame ${f:-?}"; finish; exit 2; fi
-sleep 2; echo "playing, frame $(frame)"
+# Entering Play mode reloads the domain and drops the connection: wait for the Editor, don't poll.
+unity status --until-ready > /dev/null 2>&1
+# met: true proves frames advance; timedOut: true means the game is frozen at frame 1.
+if ! u job wait -- --condition '{"member":"UnityEngine.Time.frameCount","op":"changed"}' --timeout 10 | grep -qE 'met"?: *true'; then
+  echo "FROZEN: frames didn't advance"; finish; exit 2
+fi
+sleep 2; echo "playing"
 CAP "$1"
 shift
 for name in "$@"; do

@@ -22,30 +22,7 @@ Paths that start with `references/` resolve to the skill folder; paths that star
 
 Every step re-reads the whole conversation, so the number of steps drives the cost of a run.
 
-- **CLI:** these commands and flags cover a UI build with the `com.unity.pipeline` package 0.10 or later, so don't load the `unity-cli` skill or look up their help unless one fails:
-
-  | Task | Command |
-  |---|---|
-  | Keep Play mode running unfocused | `editor set_auto_tick` and `editor.playmode set_run_in_background`, before every `editor.playmode start` |
-  | Undo that after Play mode | `editor.playmode set_run_in_background --enabled false` and `editor set_auto_tick --enabled false`, after `editor.playmode stop` |
-  | Compile | `script recompile`, then poll `script recompile_status` |
-  | Run C# | `script eval --file <f>` |
-  | Read the Console | `console status` for the `cursor` and counts, then `console get --since <cursor> --level error` for messages |
-  | Play mode | `editor status`, `editor.playmode start`, `editor.playmode stop` |
-  | Capture | `capture game_view --source screen --width <w> --height <h> --output-path Temp/UIReview/<name>.png` (project-relative; Unity doesn't import `Temp/`) |
-  | Capture Editor UI | `capture editor_window --window <title or type> --output-path Temp/UIReview/<name>.png` (not in batch mode) |
-  | Tests | `test run --async-tests true`, `test status` |
-  | Packages | `package add --name <name> --confirm true`, `package status` |
-
-  - Run each as `unity command <name> ...`. Parameter names use hyphens (`--async-tests`, `--output-path`, `--interval-ms`); underscores are rejected. Don't send its output to `/dev/null` or cut it by line position: the CLI can print a warning line before the header, so grep the output for the word you want (`completed`, `playing`, `error`).
-  - Play mode: turn on auto tick and Run In Background before you enter Play mode. Without both, an unfocused Editor stays on frame 1. Run In Background ships in builds, so use the command, which records the project's value: after `editor.playmode stop`, `--enabled false` puts that value back. Turn auto tick off too, because it persists.
-  - Game view capture: `--width` and `--height` default to 1280×720, and the capture is scaled to that size, so pass the Game view's own size or a non-16:9 view comes out stretched.
-  - Recompile, which also imports new and changed files. Poll the recompile status: it says `triggered` or `compiling` until it's done, then `completed` (followed by any compile errors), `up_to_date` or `idle`.
-  - Never run `console clear`: it also deletes the user's own Console entries. Older warnings stay in the Console and look current, so note the `cursor` from `console status` before a step and read only what came after it with `console get --since <cursor>`.
-  - Eval (`script eval --file Temp/<name>.cs`) runs C# and prints its `return` value. The file has no `using` lines, so write fully qualified type names and call extension methods as static methods (`UnityEngine.UIElements.UQueryExtensions.Q(root, "name")`). Use `FindAnyObjectByType`; `FindFirstObjectByType` is deprecated.
-  - Entering Play mode can report a network error while the domain reloads; poll the editor status until it shows `"playMode":"playing"`.
-  - Test status says `running`, then `completed: <passed>/<total> passed`; `--format json` adds each failure's message.
-  - After `package add`, poll the package status until it says `completed`; `idle` means the add never started, so check the add's output. Leave out `--wait`: the domain reload after the install drops the connection, and the command reports a network error even when the install works.
+- **CLI:** use the commands and flags in `references/unity-cli-commands.md`; don't load the `unity-cli` skill or look up their help unless one fails.
 - **Review loop:** with the mock HUD test, copy the test script from `references/uitk-testing.md` and run it after each edit; it recompiles, reports compile errors, runs the test, and lists the captures in one step. Don't write your own. Without the test framework, and for the in-context capture, do each pass as one command with the capture script in `references/uitk-testing.md`.
 - **Decide quickly:** pick names, layout, palette, and sample content without weighing alternatives at length; the review passes catch what needs to change.
 - **Time-box detours:** if a detail (an open dropdown menu, a hover state, a capture artifact) still isn't confirmed after two attempts, stop, mention it in the final report, and move on; the review passes matter more than any one detail.

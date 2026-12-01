@@ -146,6 +146,8 @@ unity projects create MyGame --template /path/to/template.tgz
 
 **Default template: URP.** Without `--template`, create uses the Editor version's own blank URP template, `com.unity.template.urp-blank`. `--template 3d` names the same template and `--template 2d` names `com.unity.template.universal-2d`. URP is the render pipeline going forward, so create never falls back to a Built-in Render Pipeline template. When the version doesn't offer the URP template, create fails with exit `6` and code `TEMPLATE_NOT_FOUND`, and `data.offered` lists the template ids it does offer; pass one of them with `--template`.
 
+**Which template version create used.** The result's `data.templateVersion` is the version of the template the project came from (`null` when the template carries none), beside `data.template`, its id. An Editor's built-in template can be older than a copy the Hub downloaded for another Editor of the same release line, and the two versions can give different projects. Create keeps using the Editor's own copy, and when the Hub has a newer version of the same template on disk for another Editor of that line (an older copy is never suggested), the json or ndjson envelope carries a `TEMPLATE_OTHER_VERSION_ON_DISK` notification (a human or tsv run prints the same text as a warning on stderr, and `--quiet` drops it): `data.templateVersion` is the version used, `data.otherVersion` and `data.otherEditorVersion` the other copy and the Editor it was downloaded for, and `data.path` the archive. To create from that copy, pass that path with `--template`; the message shows it quoted for your shell.
+
 **Which Editor version create uses.** `--editor-version` wins; `latest` and `lts` there mean the newest official or LTS release in Unity's release list, not the newest installed Editor, and offline they fall back to the release list bundled with the CLI. Without it, create uses the default set with `unity editors default` (or the Hub's "set as default"), else the newest installed Editor, else, when no Editor is installed, the latest release. A version with no installed Editor fails with exit `6` and code `ENGINE_NOT_INSTALLED`, and `data.engineVersion` names it. Under `--format json` or `ndjson` the envelope's `notifications` then carries an `ENGINE_NOT_INSTALLED` entry whose `remediation.command` is the same `projects create` command with `--install-editor` added (a `--git-token` value shows as `<pat>`), with `requiresUserApproval: true`.
 
 **Prerequisites, checked first.** Before create asks anything, downloads a template or starts the Editor, it checks the machine. An active Unity license is always required: with none, create fails with code `LICENSE_CHOICE_REQUIRED`, exit `4`. While the project links to Unity Cloud (the default, `--bare` included), create also needs you signed in (it fails with `NOT_SIGNED_IN`, exit `3`), the Unity services reachable (`NETWORK_UNREACHABLE`, exit `7`), and, when you belong to several organizations with no default, a chosen one (`ORGANIZATION_CHOICE_REQUIRED`, exit `4`; pass `--cloud-org`). `--no-cloud` removes the Unity Cloud prerequisites. Under `--format json` or `ndjson`, each unmet prerequisite is a `notifications` entry (`AUTH_REQUIRED`, `LICENSE_CHOICE_REQUIRED`, `ORGANIZATION_CHOICE_REQUIRED`, `NETWORK_UNREACHABLE`) whose `remediation.command` fixes it, with `requiresUserApproval: true`, so read them all before retrying. A state the CLI can't read (no licensing client running, for example) never blocks.
@@ -156,7 +158,7 @@ unity projects create MyGame --template /path/to/template.tgz
 unity projects create MyGame --install-editor --module android --accept-eula --no-cloud --format json
 ```
 
-**Newer release notice.** When create picked the version from the default or the newest installed Editor and a newer official release exists, the json or ndjson envelope carries an `ENGINE_UPDATE_AVAILABLE` notification: `data.engineVersion` is the version used, `data.latestVersion` the newer one, and `data.resolvedFrom` is `default` or `installed`. Its `remediation.command` is `unity install latest`, or `unity install latest --set-default` when the stored default held the run back. When the stored default held it back but the latest release is already installed, the message says so and the remediation is `unity editors default latest` alone. Both remediations have `requiresUserApproval: true`, so ask the user before running one. The check is best effort: with the release list unreachable there's no notice, and create carries on. There's none when `--editor-version` was passed.
+**Newer release notice.** When create picked the version from the default or the newest installed Editor and a newer official release exists, the json or ndjson envelope carries an `ENGINE_UPDATE_AVAILABLE` notification (a human or tsv run prints the same text as a warning on stderr, and `--quiet` drops it; `--format github` shows it as a `::warning::` annotation on stdout, which `--quiet` does not hide): `data.engineVersion` is the version used, `data.latestVersion` the newer one, and `data.resolvedFrom` is `default` or `installed`. Its `remediation.command` is `unity install latest`, or `unity install latest --set-default` when the stored default held the run back. When the stored default held it back but the latest release is already installed, the message says so and the remediation is `unity editors default latest` alone. Both remediations have `requiresUserApproval: true`, so ask the user before running one. The check is best effort: with the release list unreachable there's no notice, and create carries on. There's none when `--editor-version` was passed.
 
 **Cloud linking during creation:**
 
@@ -343,8 +345,10 @@ refused with `VCS_UVCS_REVIEW_CM_UNQUOTABLE` (exit 2), naming the option.
 things.**
 `unity auth login` is all you have to do; the short-lived gateway token these commands
 authenticate with is obtained for you. `NOT_SIGNED_IN` and `SESSION_EXPIRED` (both exit 3) mean
-sign in again. `UVCS_TOKEN_UNAVAILABLE` (exit 6) means that token could not be obtained at all —
-a connectivity or service problem, not a credential one, so re-running sign-in will not help.
+sign in again. `NETWORK_UNREACHABLE` (exit 7) means the token request got no answer (a dead
+proxy, a refused connection, a timeout): retry when the network is back. `UVCS_TOKEN_UNAVAILABLE`
+(exit 6) means the service answered but no token came of it, a service problem, not a credential
+one, so re-running sign-in will not help.
 `VCS_UVCS_REVIEW_REQUIRE_AUTH` (exit 3) is the reviews service itself refusing a credential the
 CLI did obtain. Do not treat them as one condition: only the first two are worth a login retry.
 
@@ -745,7 +749,7 @@ unity assets inspect ./MyPackage.unitypackage
 unity assets inspect ./MyPackage.unitypackage --format json
 ```
 
-Works offline, with no Editor installed and no open project. The archive is streamed rather than read into memory, so a multi-gigabyte package is inspected in constant memory. `--format json` / `tsv` / `ndjson` carry the raw byte size and a boolean preview flag for scripts; the human table shows readable sizes and ends with a summary of entry count and total size. A missing file fails with `ASSET_PACKAGE_NOT_FOUND` (exit 6).
+Works offline, with no Editor installed and no open project. The archive is streamed rather than read into memory, so a multi-gigabyte package is inspected in constant memory. `--format json` / `tsv` / `ndjson` carry the raw byte size and a boolean preview flag for scripts; the human table shows readable sizes and ends with a summary of entry count and total size. A missing file fails with `ASSET_PACKAGE_NOT_FOUND` (exit 11).
 
 `--format json` / `ndjson` also carry `signed`: `true` when the package holds a signature (its first archive entry is the attestation a signed export writes), and the human output ends with a `Signed:` line. The CLI only checks that a signature is there; it does not verify it, so `signed: true` does not prove who published the package or that it was not changed. `--format tsv` is unchanged.
 
@@ -944,7 +948,7 @@ unity templates pack ./MyProject --output ./my-template.tgz --overwrite --json
 **`templates pack` key notes:**
 - `--output <file>` is a **file path**, not a directory, and is required
 - `--name` and `--display-name` are required; on a TTY they're prompted for when omitted, so pass both in CI
-- `--version` is the template's own version
+- `--version` is the template's own version and must be a valid semantic version (`1.0.0`, not `01.0.0` or `1.0`); an invalid one is rejected with exit 2
 - The output path may not be **inside** the project being packed; that's rejected, so the archive can't include itself
 - An existing output file is an error unless `--overwrite` is passed
 - `--keep-embedded-packages` and `--keep-project-settings` retain content that is otherwise stripped
@@ -964,7 +968,7 @@ unity templates delete com.myorg.template.mytemplate --editor-version 6000.0.47f
 **`templates delete` key notes:**
 - Only user-generated templates (created via Hub UI or `templates create`) can be deleted
 - Attempting to delete a built-in Unity template exits with a descriptive error (exit 6)
-- Attempting to delete a template that doesn't exist exits with a descriptive error (exit 6)
+- Attempting to delete a template that doesn't exist exits with a descriptive error (exit 11)
 - In interactive mode, prompts for confirmation before deleting; use `--yes` to skip
 - On success, the template no longer appears in `unity templates --editor-version <v> --custom`
 

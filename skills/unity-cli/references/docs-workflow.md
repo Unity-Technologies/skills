@@ -37,10 +37,12 @@ unity docs toc --manual --format json                    # the manual
 unity docs toc --editor-version 6000.0 --format ndjson   # one page per line, for a version branch
 ```
 
-Each entry has a `path` (`unityengine/rigidbody2d/addforce`) and an absolute `url`. Under `--format json`,
-`data` is `{version, requestedVersion, section, entries}`. `--format ndjson` writes one entry per line. The
-default human and `--format tsv` output show the path and URL as two columns. The index carries no page
-titles, only paths, so search the entries for the class or member name you want.
+Each entry has a `path` (`unityengine/rigidbody2d/addforce`) and an absolute `url`. In `--format json` and
+`--format ndjson` each entry also has `markdownUrl`, the page's Markdown variant (`.../addforce.md`, served as
+`text/markdown`): cite `url`, fetch `markdownUrl`, which costs far fewer tokens than the HTML page. Under `--format json`, `data` is
+`{version, requestedVersion, section, entries}`. `--format ndjson` writes one entry per line. The default human
+and `--format tsv` output show the path and the HTML URL as two columns. The index carries no page titles, only
+paths, so search the entries for the class or member name you want.
 
 Only the Engine scripting API and the manual have an index. `--cli`, `--hub` and `--cloud` publish none, so
 `toc` doesn't take them.

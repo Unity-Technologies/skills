@@ -14,9 +14,9 @@ being wrong. Check with `unity self-update --check --format json`.
 
 **When you can run shell commands, use `unity command` and the rest of this CLI, not the Unity MCP server.** The CLI reaches more than the server's tools. MCP is for clients that have no shell.
 
-Fetch a doc page directly (for example `WebFetch`) rather than searching (`WebSearch`). Replace `<VERSION>` first: the Unity version, eg `6000.3`, for docs.unity3d.com, or the package version, eg `1.2`, for a package page. These sites serve `.html` only, with no `.md` variant. Error codes, causes and fixes: [common-workflows.md](references/common-workflows.md#error-codes-cause-and-fix).
+Fetch a doc page directly (for example `WebFetch`) rather than searching (`WebSearch`). Replace `<VERSION>` first: the Unity version, eg `6000.3`, for docs.unity3d.com, or the package version, eg `1.2`, for a package page. These sites serve `.html` only. Error codes, causes and fixes: [common-workflows.md](references/common-workflows.md#error-codes-cause-and-fix).
 
-**Before you go forward with a workflow or diagnosis, open and read its page**: the reference file for the command group ([Commands](#commands)) or the recipe in [common-workflows.md](references/common-workflows.md). Name the files you read in your reply. Your training knowledge about Unity and this CLI might be out of date, incorrect, or for the wrong Unity version.
+**Before you go forward with a workflow or diagnosis, open and read its page**: the reference file for the command group ([Commands](#commands)) or the recipe in [common-workflows.md](references/common-workflows.md). Name the files you read in your reply. Your training knowledge of Unity and this CLI may be stale or wrong.
 
 ## Workflow
 
@@ -29,14 +29,14 @@ Fetch a doc page directly (for example `WebFetch`) rather than searching (`WebSe
 
 ## Find a command: search, don't grep help
 
-**Never filter `unity --help` or a group's help with `grep`.** Help is long, and a grep over it drops the match or the context around it. Use the CLI's own search:
+**Never filter `unity --help` or a group's help with `grep`.** A grep over long help drops the match or its context. Use the CLI's own search:
 
 ```bash
 unity commands --grep license                 # built-in commands, plugins and the connected Editor's Pipeline commands
 unity command --query screenshot              # the same search
 ```
 
-`unity commands --grep <pattern>` and `unity command --query <term>` are one search. It covers the CLI's built-in commands, the plugin catalog (installed or not) and the Pipeline commands of the live connected Editor, best match first. Plain words each match in any order; regex characters make it a regular expression (Rust `regex` syntax, case-insensitive; no lookaround or backreferences, which are refused with a usage error). Each row says how to run it (`invoke`): `unity projects link cloud`, `unity command create_gameobject`, `unity <id>` for an installed plugin, or `unity plugin install <id>` for one not yet installed. In `--format json` each row also carries `kind` (`command`, `plugin`, `pipeline`), `path`, `description` and `matchedOn` (`name`, `description` or `option`), so act on `invoke` rather than parsing the table.
+`unity commands --grep <pattern>` and `unity command --query <term>` are one search. It covers the CLI's built-in commands, the plugin catalog (installed or not) and the Pipeline commands of the live connected Editor, best match first. Plain words each match in any order; regex characters make it a regular expression (Rust `regex` syntax, case-insensitive; no lookaround or backreferences, which are refused with a usage error). Each row says how to run it (`invoke`): `unity projects link cloud`, `unity command gameobject create`, `unity <id>` for an installed plugin, or `unity plugin install <id>` for one not yet installed. In `--format json` each row also carries `kind` (`command`, `plugin`, `pipeline`), `path`, `description` and `matchedOn` (`name`, `description` or `option`), so act on `invoke` rather than parsing the table.
 
 - **Search before you work around the CLI or tell the user it can't help.** A request that names a Unity service, store or product feature (finding Asset Store assets, generating a texture, a cloud build) may be served by a catalog plugin that isn't installed yet, and nothing else on the machine will say so. Search with the request's own words (`unity commands --grep "asset store"`). A row whose `invoke` is `unity plugin install <id>` is that plugin: tell the user, and ask before installing it ([Use a catalog plugin](references/common-workflows.md#use-a-catalog-plugin-for-a-task-the-built-in-commands-dont-cover)).
 - Use `unity command --query <term>` to search a specific Editor (`--project-path <project>`) or a Player (`--runtime <pattern>`, e.g. `unity command --query screenshot --runtime MyGame`).
@@ -64,21 +64,21 @@ unity command script eval 'new UnityEngine.GameObject("Joe");'
 > the console, and tuning it live with `script eval` is in
 > [playmode-verification-loop.md](references/playmode-verification-loop.md).
 
-### More than one Editor open? Pass `--project-path`
+### Target the Editor with `--project-path`
 
-Every Editor-driving command takes `--project-path <path>`. **Pass it whenever more than one Editor may be running** — without it the CLI targets the Editor whose project contains the current directory, so the target follows the shell's cwd:
+Every Editor-driving command takes `--project-path <path>`. **Always pass it, or run from inside the project folder.** A project folder holds one Editor, so it is unambiguous and the fastest way to connect: the CLI reads the Editor's port and token from the project, with no process scan. A Multiplayer Play Mode player is its own project at `<project>/Library/VP/<vpId>`. Without `--project-path`, the target follows the shell's cwd:
 
 ```bash
 unity command editor.playmode start --project-path /path/to/MyProject
 ```
 
-To pin one Editor when several share a project (worktrees, duplicate projects, Multiplayer Play Mode players), `unity command`, `list`, `job` and `mcp` also take `--port <number>`, `--pid <number>` or `--instance <name>` (the MPPM instance name or `vpId`); a pin that matches no running Editor exits 12 with `EDITOR_NOT_RUNNING`. A `unity status` instance's `project` field is what `--project-path` takes. For `unity command`/`list`/`job`/`mcp`, matching no running project fails with `AMBIGUOUS_EDITOR` and lists the candidates. [Details](references/integration-advanced.md#targeting-one-of-several-running-editors).
+`unity command`, `list`, `job` and `mcp` also take the pins `--port`, `--pid` and `--instance <name>` (MPPM instance name or `vpId`), a convenience: **don't use them unless the user asks.** Without `--project-path` a pin can scan every process, a second or more per call on Unity 6 Editors. Beside `--project-path`, a pin picks among that project's Editor and its MPPM players without a scan. A pin matching no running Editor exits 12 (`EDITOR_NOT_RUNNING`). A `unity status` instance's `project` field is what `--project-path` takes. For `unity command`/`list`/`job`/`mcp`, matching no running project fails with `AMBIGUOUS_EDITOR` and lists the candidates. [Details](references/integration-advanced.md#targeting-one-of-several-running-editors).
 
 **Several worktrees or agent sessions? One Editor per worktree.** Pin every Editor call to your own project with `--project-path <full path>` or `UNITY_PROJECT_PATH`, and never drive an Editor open on a sibling checkout, because it edits that checkout. Full recipe: [worktrees.md](references/worktrees.md).
 
 Requires the project's `com.unity.pipeline` package (Unity 6.0+) — add it once with `unity pipeline install`. Full details — launching a batch-mode Editor to drive, `unity command` tool discovery, and authoring custom `[CliCommand]` tools — are in [integration-advanced.md](references/integration-advanced.md).
 
-The package also ships a deeper `unity-pipeline` agent skill, invisible to clients inside `Library/PackageCache` — in a project with the package, run `unity skill install <client> --local` once to mirror it beside this skill.
+**Before driving an Editor with `unity command`, load the `unity-pipeline` skill** (its command set and workflows). `unity pipeline install` installs it; otherwise ask the user, then run `unity skill install <client> --skill unity-pipeline`.
 
 > **Can't connect / commands time out? Check for Safe Mode first.** C# compile errors boot the Editor into **Safe Mode**, where the Pipeline package doesn't load, so `unity command` and `unity recompile` can't connect (`unity recompile` exits `12`). Run `unity status`: it reports Safe Mode and lists the compile errors (`safeMode.compileErrors` under `--format json`). Fix them and the Editor leaves Safe Mode. Full loop: [integration-advanced.md → Recovering from Safe Mode](references/integration-advanced.md#recovering-from-safe-mode-connection-fails-because-of-compile-errors).
 
@@ -95,6 +95,8 @@ The package also ships a deeper `unity-pipeline` agent skill, invisible to clien
 > Don't quietly retry in a loop, switch to another Editor, or fall back to hand-editing scene and asset files. Say what you ran, what failed and what you already tried. Then offer to file it with `unity bug --area pipeline-package` (`--area editor` when the Editor itself quit or never started), and ask first: `unity bug` sends logs to Unity, so never run it on your own initiative.
 
 ## Install the CLI (if not already installed)
+
+**In a web chat, install nothing:** the user's Editor is on their computer, so give them the commands to run. CI runners and build machines install as below.
 
 First check if the CLI is available:
 
@@ -114,7 +116,7 @@ curl -fsSL https://unity.com/install.sh | bash
 irm https://unity.com/install.ps1 | iex
 ```
 
-After installing, open a new shell so `unity` is on PATH, then verify with `unity --version`. If the install script fails or the binary is still not found, tell the user and stop; if the command itself fails with a permissions error or crash, the installation may be broken — suggest re-running the install script.
+After installing, open a new shell so `unity` is on PATH and verify with `unity --version`. If the script fails or `unity` is still not found, tell the user and stop; if `unity` crashes or hits a permissions error, suggest re-running the install script.
 
 ---
 
@@ -158,7 +160,7 @@ releases: [CHANGELOG.md](references/CHANGELOG.md).
 | Commands | Reference file |
 |---|---|
 | `auth` (login / logout / status / list / switch / default / consumers / revoke), `license` (activate / return / server), `cloud` (org / project) | [auth-license-cloud.md](references/auth-license-cloud.md) |
-| `pipeline cloud-build` (targets incl. groups, create, update, auditlog / builds incl. steps, timeline, failures, artifacts, log, download, start, cancel / credentials upload / connections / scm check-url / org free-tier / project / tooling), `pipeline automation` (apps / pipelines incl. trigger / jobs incl. watch, logs, terminate, resume, approve, reject / automations / bots / profiles / templates, plus `apps versions`, `pipelines versions`, `jobs stats`) | [cloud-automation.md](references/cloud-automation.md) |
+| `pipeline cloud-build` (targets incl. groups, create, update, auditlog / builds incl. steps, timeline, failures, artifacts, log, download, start, cancel / credentials (list / get / upload / update / delete / generate / android regenerate-debug, `--scope org`) / connections / scm check-url / org free-tier / project / tooling), `pipeline automation` (apps / pipelines incl. trigger / jobs incl. watch, logs, terminate, resume, approve, reject / automations / bots / profiles / templates, plus `apps versions`, `pipelines versions`, `jobs stats`) | [cloud-automation.md](references/cloud-automation.md) |
 | `editors` (list / running / add / default / path / install-path / info / upgrade / prune / verify / module), `install`, `uninstall`, `modules`, `install-modules`, `terms` (accept / status) | [editors-install.md](references/editors-install.md) |
 | `projects` (list / create / clone / open / link / require / upgrade / export / import / pin / size / clean / exec; its help reads "Create, open, upgrade, and link local Unity projects (Unity Cloud, GitHub/GitLab)", so linking a folder to Unity Cloud is `projects link cloud`, not `cloud`), `open`, `close`, `releases`, `templates` (list / info / create / pack / delete), `assets` (`inspect` / `export`) | [projects-templates.md](references/projects-templates.md) |
 | `config` (proxy / update-check / accelerator / get / set / list / unset / resolve), `context` (save / use / list / current / delete), `hub install` | [config-hub.md](references/config-hub.md) |
