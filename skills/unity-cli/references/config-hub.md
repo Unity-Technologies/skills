@@ -146,6 +146,7 @@ Recognized keys, and what they back onto:
 | `accelerator` | `unity config accelerator <endpoint>` | Normalized to `host:port` on write. |
 | `update-check` | `unity config update-check on\|off` | Value is `on`/`off`. |
 | `proxyRequestLogging` | `unity --log-proxy`'s persisted setting | Strict boolean `true`/`false`; the third tier of `--log-proxy`'s precedence (flag, then `UNITY_LOG_PROXY`, then this setting). |
+| `downloadCache` | `UNITY_DOWNLOAD_CACHE`'s persisted setting | Folder for the CLI's install downloads, stored as an absolute path (a relative value is taken from the current folder). The variable wins over it. Set, installs lock each payload, verify its checksum before reuse, and keep it after installing, so CI runners can share the folder. The Hub's own download location is unaffected. |
 
 An unknown key, a read-only key (none exist yet — the mechanism exists for a future resolved-only value), or an invalid value for a writable key is rejected with exit **2** and a message pointing at `unity config`. `--format json` returns `{key, value}` for `get`/`set`, `{key, cleared}` for `unset`, and `{entries: [{key, value, writable}, …]}` for `list`.
 

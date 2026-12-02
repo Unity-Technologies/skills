@@ -10,6 +10,7 @@ environment variables, exit codes, and common workflows. All global flags (`--fo
 
 - Logs — application logs
 - Logs --console: the running Editor's console
+- Preflight — start-of-work state in one call
 - Doctor — system diagnostics
 - CI init — scaffold a working CI workflow
 - Doctor --ci — preflight before a long pipeline step
@@ -95,6 +96,59 @@ reports no console session), and the command says to update it with `unity pipel
 
 ---
 
+### Preflight — start-of-work state in one call
+
+<!-- unity-example: skip (Rust-only) -->
+```bash
+unity preflight --format json
+```
+
+`unity preflight` answers what a session needs to know before it starts work on a project: who is signed in, which organizations the account can use, whether a license is active, which Editors are installed, and whether each Editor's Software Terms are accepted. Run it once at the start instead of the five status commands. It changes no account or project state. Like `unity license status`, it can start the licensing client.
+
+It runs five commands at once and reports each one as a section of `data`:
+
+| Section | Command |
+|---|---|
+| `auth` | `unity auth status` |
+| `organizations` | `unity cloud orgs` |
+| `license` | `unity license status` |
+| `editors` | `unity editors --installed` |
+| `terms` | `unity terms status` |
+
+Each section is that command's own `success`, `data` and `errors`, unchanged, so read a section exactly as you would read the command's own json output.
+
+```jsonc
+{
+  "success": true,
+  "command": "preflight",
+  "data": {
+    "auth": { "success": false, "data": { "loggedIn": false /* … */ }, "errors": [{ "code": "NOT_SIGNED_IN", "message": "…" }] },
+    "organizations": { "success": false, "data": null, "errors": [{ "code": "NOT_SIGNED_IN", "message": "…" }] },
+    "license": { "success": true, "data": { "active": true /* … */ }, "errors": [] },
+    "editors": { "success": true, "data": { "items": [ /* … */ ] }, "errors": [] },
+    "terms": { "success": true, "data": { "items": [ /* … */ ] }, "errors": [] }
+  },
+  "errors": [],
+  "warnings": []
+}
+```
+
+**The exit code says whether the sections could be read, not what they answer.** Signed out (`NOT_SIGNED_IN`, `SESSION_EXPIRED`), no license (`LICENSE_NOT_ACTIVE`) and a service account, which lists no organizations (`CLOUD_ORG_REQUIRES_OAUTH` on `organizations`), are answers: the section has `success: false` with that code, and the run still exits `0` with the envelope's own `success: true`. Branch on each section's `success` and `errors[0].code`.
+
+| Exit | Meaning |
+|---|---|
+| `0` | Every section was read. |
+| `19` | Some sections could not be read (`PREFLIGHT_PARTIAL`). The envelope's error names them, and the others are complete. Safe to retry. |
+| `6` | No section could be read (`PREFLIGHT_FAILED`). |
+
+An unread section says why in its own `errors`: its command's error (a network failure on `organizations` when offline), `PREFLIGHT_SECTION_TIMED_OUT` when the command did not answer within 60 seconds, or `PREFLIGHT_SECTION_NO_REPORT` when it could not start or printed no report.
+
+When a `unity projects create` without `--editor-version` would use an Editor older than the newest official release, the envelope carries the `ENGINE_UPDATE_AVAILABLE` notification (`data.engineVersion`, `data.latestVersion`, `data.resolvedFrom`), as create's own run does, so the user can choose before the create. Tell the user, and run its `remediation.command` only with their approval. With no notice, a create uses the `default: true` row of `editors`, else the newest installed version, else, with none installed, the latest release.
+
+`--format human` and `tsv` print one row per section (`section`, `command`, `read`, `result`, where `result` is `ok` or the section's first error code). Use `--format json` for the sections themselves.
+
+---
+
 ### Doctor — system diagnostics
 
 ```bash
@@ -141,7 +195,7 @@ What it derives from the project: the editor version (rejected unless it parses 
 
 Secrets are referenced by name only. The command never reads a credential and the generated file never contains one — it expects `UNITY_SERVICE_ACCOUNT_ID`, `UNITY_SERVICE_ACCOUNT_SECRET`, and `UNITY_LICENSE_SERIAL` to exist as repository secrets, and reports which ones to add after it writes.
 
-Two things about licensing that the workflow states in comments, because they surprise people: service-account auth covers Unity *services*, not the editor licence, and `unity license activate --personal` is rejected outright for a service account. The generated step therefore activates from a serial (a bare `unity license activate` with `UNITY_LICENSE_SERIAL` in the step environment, so the serial never reaches argv), and ships the floating-server and offline-`.ulf` alternatives as commented blocks beside it.
+Two things about licensing that the workflow states in comments, because they surprise people: service-account auth covers Unity *services*, not the editor licence, and `unity license activate --personal` is rejected outright for a service account. The generated step therefore activates from a serial (a bare `unity license activate` with `UNITY_LICENSE_SERIAL` in the step environment, so the serial never reaches argv), and ships the offline-`.ulf` alternative as a commented block beside it. The GitHub Actions workflow also takes a floating license server: set the repository variable `UNITY_LICENSE_SERVER` to the server URL and it runs `unity license server set` (through `sudo`) and skips the serial activate and return steps. For a server that requires client authentication, add the `UNITY_LICENSING_SERVER_API_KEY` secret, which the steps that start the editor pass on. The runner must reach the server, which usually means a self-hosted runner.
 
 The project rides `--project-path`, like `list`, `status`, `mcp configure`, `pipeline install` and `collaboration` — not a positional operand as on `build` / `test` / `cache key`. It takes a path, not a registry project name, and defaults to the current directory, so the common case is a bare `unity ci init` from the project root.
 
@@ -634,13 +688,13 @@ Prompts for title, description, email, reproducibility level, and which area the
 
 The report can also be supplied entirely through flags — `--title`, `--description`, `--steps` (repeatable, one line per value), `--reproducibility <first-time|sometimes|always>`, and `--email` (defaults to your Unity account email when signed in; otherwise required). On a terminal, any flags you pass skip their prompts and the remaining fields still ask; a non-interactive run submits without prompting. A non-interactive run with missing or invalid fields fails fast with a usage error (exit 2) listing the exact flags to add.
 
-Use `--area <cli|pipeline-package|editor|licensing|ugs|plastic|ai|transform|assetlibrary|cloud|liveview|not-sure>` to say which part of Unity the issue is in: the CLI itself, the connection to the Editor or the Pipeline package (`com.unity.pipeline`), the Editor or your project, licensing and signing in, or one of the plugins (`ugs`, `plastic`, `ai`, `transform`, `assetlibrary`, `cloud`, `liveview`). Pass it whenever you know, because a failure that surfaces in CLI output is otherwise easy to misroute as a CLI bug when the Editor or the Pipeline package is at fault. It's optional and never blocks a report: pass `not-sure` when you don't know, or leave it out. On a terminal without `--area`, the reporter asks, with "Not sure" preselected; a non-interactive run without it submits with no area, the same report it sent before the flag existed. An unknown value is a usage error (exit 2). The answer is sent with the report as an `Issue area:` line in the report text, which is what triage sees. On a terminal, a plugin is offered as an area only while it is installed. A plugin area names the plugin and its installed version, and attaches the newest `.log` and `.txt` files from the log directories the plugin registry lists for it, redacted and size-capped like the other logs. Every report also lists the plugins installed on the machine, with their versions, as an `Installed plugins:` line.
+Use `--area <cli|pipeline-package|editor|licensing|ugs|plastic|ai|transform|assetlibrary|cloud|liveview|cloud-build|not-sure>` to say which part of Unity the issue is in: the CLI itself, the connection to the Editor or the Pipeline package (`com.unity.pipeline`), the Editor or your project, licensing and signing in, one of the plugins (`ugs`, `plastic`, `ai`, `transform`, `assetlibrary`, `cloud`, `liveview`), or Unity Build Automation cloud builds (`cloud-build`). Pass it whenever you know, because a failure that surfaces in CLI output is otherwise easy to misroute as a CLI bug when the Editor or the Pipeline package is at fault. It's optional and never blocks a report: pass `not-sure` when you don't know, or leave it out. On a terminal without `--area`, the reporter asks, with "Not sure" preselected; a non-interactive run without it submits with no area, the same report it sent before the flag existed. An unknown value is a usage error (exit 2). The answer is sent with the report as an `Issue area:` line in the report text, which is what triage sees. On a terminal, a plugin is offered as an area only while it is installed. A plugin area names the plugin and its installed version, and attaches the newest `.log` and `.txt` files from the log directories the plugin registry lists for it, redacted and size-capped like the other logs. Every report also lists the plugins installed on the machine, with their versions, as an `Installed plugins:` line.
 
 Use `--attachments <paths...>` (repeatable) to attach extra files — for example a crash log or a zipped copy of a subset of assets. Each path must be an existing, readable file; a folder is rejected (zip it yourself first), and a missing or unreadable path fails fast with a usage error (exit 2) naming the offending path.
 
 Use `--share-project <path>` (use `.` for the current directory) to attach a copy of the Unity project the bug is about — the same stripped-project packaging the Editor's bug reporter uses. It sends the source folders plus a slimmed `Library`, excluding the regenerable caches and build output (`Library` caches, `Temp`, `Build`, `Logs`, VCS/IDE metadata, `MemoryCaptures`, `CrashReports`), so you don't have to zip the project yourself. A path that isn't a Unity project fails fast with exit 2. The archive is streamed from disk during upload, so there's no size limit — even a multi-gigabyte project copy uploads without being buffered in memory.
 
-Interactively, when you don't pass `--attachments` or `--share-project`, the reporter asks whether to attach files and whether to include a project copy. When the area answer is `editor` or `pipeline-package`, the project-copy question first explains why a copy helps with those issues; it still defaults to no, and nothing is shared unless you answer yes. Everything — attachments and the project copy — is bundled into the same archive as the auto-collected logs.
+Interactively, when you don't pass `--attachments` or `--share-project`, the reporter asks whether to attach files and whether to include a project copy. When the area answer is `editor` or `pipeline-package`, the project-copy question first explains why a copy helps with those issues; it still defaults to no, and nothing is shared unless you answer yes. Everything — attachments and the project copy — is bundled into the same archive as the auto-collected logs. The project copy goes in as one nested `project.zip`, so the filed issue gets a single project attachment.
 
 #### `unity bug mcp`: check for known issues before filing
 
