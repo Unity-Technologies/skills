@@ -1,6 +1,6 @@
 # Rig Setup — Eval Recipes
 
-All recipes use fully qualified types (no `using` directives) so they can be passed to `unity command eval --code '...'` as-is. Replace `<...>` placeholders before running.
+All recipes use fully qualified types (no `using` directives) so they can be passed to `unity command script eval --code '...'` as-is (Pipeline before 0.9: `unity command eval`). Replace `<...>` placeholders before running.
 
 ## Table of Contents
 

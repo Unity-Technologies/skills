@@ -21,7 +21,7 @@ The `config` command group manages settings that persist across invocations.
 
 #### config proxy
 
-View or change the configured HTTP/HTTPS/SOCKS/PAC proxy. The persisted value is read by every CLI command that issues outbound HTTP (releases, install, auth, telemetry, etc.).
+View or change the configured HTTP/HTTPS/SOCKS proxy. The persisted value is read by every CLI command that issues outbound HTTP (releases, install, auth, telemetry, etc.).
 
 ```bash
 # Show the effective proxy configuration (resolution source + auth source).
@@ -39,16 +39,14 @@ unity config proxy http://proxy.example.com:8080
 # Persist with bypass list (hosts that should NOT go through the proxy)
 unity config proxy http://proxy.example.com:8080 --bypass "localhost,127.0.0.1,*.internal"
 
-# SOCKS / PAC variants
+# SOCKS variant
 unity config proxy socks5://proxy.example.com:1080
-unity config proxy pac+http://wpad.example.com/proxy.pac
-unity config proxy pac+file:///etc/proxy.pac
 
 # Clear the persisted proxy
 unity config proxy --unset
 ```
 
-**Supported schemes:** `http://`, `https://`, `socks://`, `socks4://`, `socks4a://`, `socks5://`, `socks5h://`, `pac+http://`, `pac+https://`, `pac+file://`.
+**Supported schemes:** `http://`, `https://`, `socks://`, `socks4://`, `socks4a://`, `socks5://`, `socks5h://`.
 
 **Resolution priority** (highest → lowest):
 1. `--proxy <url>` global flag (one-shot override for the current invocation)
@@ -57,7 +55,11 @@ unity config proxy --unset
 4. Persisted `proxy.json` (`unity config proxy <url>`)
 5. System proxy settings (where supported)
 
-Kerberos/SPNEGO-authenticated proxies are supported: with no credentials in the URL, the CLI authenticates with your OS identity. `--proxy-disable` short-circuits all of the above for the current invocation, which is the recommended way to diagnose a misconfigured proxy without clearing it.
+A PAC address (`pac+http://...`) is refused with exit `2` in `--proxy` and in a proxy variable such as `UNITY_PROXY`. `unity config proxy` saves one and exits `0`, but every command that sends a request is then refused with exit `1` until you save an http, https or SOCKS proxy or run `unity config proxy --unset`. To use a PAC script, set it in the operating system's proxy settings and leave the CLI's unset; Linux reads no PAC script, so pass the proxy it would pick with `--proxy`.
+
+Kerberos/SPNEGO (`Negotiate`) proxies are supported: with no credentials in the URL, the CLI authenticates with your OS identity. On Windows that includes proxies that offer only `NTLM`. The CLI doesn't support `Digest` proxy authentication, or `NTLM` on macOS and Linux: a proxy that offers only those fails with an error naming the methods it offered and the ones the CLI supports. `--proxy-disable` short-circuits all of the above for the current invocation, which is the recommended way to diagnose a misconfigured proxy without clearing it.
+
+A request that fails through a proxy names the proxy, with its credentials hidden, and says how it failed: the proxy can't be reached, it couldn't open a tunnel and its answer isn't known, or it answered with a status. Only an `http://` proxy's answer is read: `407` asks for credentials (check the user name and password), `403` means the proxy blocks the host, and any other status is named in the message. The background check for CLI updates uses the `--proxy` or `--proxy-disable` of the command that started it.
 
 **Proxy credentials.** Credentials embedded in a proxy URL end up in the process arguments whenever the URL is passed on the command line (`--proxy <url>`, `unity config proxy <url>`), so other users on the same host can read them in the process list, and CI runners that echo commands write them into their logs. Leave them out of the URL when the proxy accepts your OS identity. When it needs a user name and password, set the URL through `UNITY_PROXY` rather than `--proxy`: the environment isn't part of the process arguments. The CLI doesn't read proxy credentials from the OS keyring yet. `unity diagnose proxy` reports whether a keyring entry exists for the proxy host, but requests don't use it.
 
@@ -146,6 +148,7 @@ Recognized keys, and what they back onto:
 | `accelerator` | `unity config accelerator <endpoint>` | Normalized to `host:port` on write. |
 | `update-check` | `unity config update-check on\|off` | Value is `on`/`off`. |
 | `proxyRequestLogging` | `unity --log-proxy`'s persisted setting | Strict boolean `true`/`false`; the third tier of `--log-proxy`'s precedence (flag, then `UNITY_LOG_PROXY`, then this setting). |
+| `downloadCache` | `UNITY_DOWNLOAD_CACHE`'s persisted setting | Folder for the CLI's install downloads, stored as an absolute path (a relative value is taken from the current folder). The variable wins over it. Set, installs lock each payload, verify its checksum before reuse, and keep it after installing, so CI runners can share the folder. The Hub's own download location is unaffected. |
 
 An unknown key, a read-only key (none exist yet — the mechanism exists for a future resolved-only value), or an invalid value for a writable key is rejected with exit **2** and a message pointing at `unity config`. `--format json` returns `{key, value}` for `get`/`set`, `{key, cleared}` for `unset`, and `{entries: [{key, value, writable}, …]}` for `list`.
 

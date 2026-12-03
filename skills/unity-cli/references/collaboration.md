@@ -237,6 +237,7 @@ Annotation objects returned by `get`/`list`/`replies` (`--format json`) carry: `
 | `annotations export` | — | `--target <path>` — **defaults to `assets/projects/<id>/**` only**, see below; `-o, --output <file>` (else stdout), `--resolve-users`; the service returns `assetId` + `assetName` here that `list` does not — the CLI copies the response page verbatim, so treat those as service behavior |
 | `annotations get` | `<annotationId>` | `--fields a,b,c` or `--fields all` (table output only), `--resolve-users` |
 | `annotations` | — | `--query <json>` (optional — defaults to root threads only), `--next <cursor>`, `--limit 1-100` (default 10), `--all`, `--sort Ascending\|Descending`, `--sort-field annotationId\|latestReply`, `--include-fields a,b`, `--fields a,b` or `--fields all` (table output only), `--full`, `--resolve-users` |
+| `annotations` (filtered) | — | One filter kind per call, each repeatable (any of the values): `--profile <name>` (presets `all`, `threads`, `active`, `resolved`, `unresolved`, `draft`, `sending`, `hasJiraTickets`; later override earlier), `--mention <userId>`, `--hashtag <tag>`, `--asset-mention <assetId>`. `--target <pattern>` picks ONE prefix tree, a literal path ending in `/**`: the default is `assets/projects/<id>/**` (asset annotations, as `export`); pass `unity/projects/<id>/**` for Editor annotations. Mid-path wildcards match nothing. `--across-org` searches every project in the `--cloud-org` organization and needs a filter. Paging, sort and field options work as above. A filter beside `--query`, two filter kinds, or `--across-org` alone exits 2; `--resolve-users` is ignored with `--across-org` |
 | `annotations replies` | `<annotationId>` | `--next`, `--limit 1-100`, `--all`, `--sort`, `--status-filter All\|Active\|Sending\|Draft` (repeat flag), `--fields a,b` or `--fields all` (table output only), `--full`, `--resolve-users` |
 | `annotations resolve` / `annotations unresolve` | `<annotationId>` | — (echoes only `annotationId`, see below) |
 | `annotations status` | `<annotationId> <Active\|Sending\|Draft>` | — |
@@ -381,6 +382,8 @@ else inferred from the current project (see [Shared behavior](#shared-behavior))
 | `thumbnail download` | `<annotationId>` | `-o, --output <path>` (default `./thumbnail`), `--width <pixels>` (an integer of at least 50); **no `--force`** — errors if the file exists ("Delete it first") |
 | `read` | `<annotationId>` | `--timestamp <iso8601>` (default now) — marks the thread read up to that time (per-user read receipt). Accepts `YYYY-MM-DD` or an RFC 3339 / ISO 8601 date-time (`2026-01-02T03:04:05Z`, `2026-01-02T03:04:05+02:00`); any other form exits 2 |
 | `subscribe` / `unsubscribe` | `<annotationId>` | per-thread notification subscription for the current user |
+| `subscription` | `<annotationId>` | whether the current user is subscribed; JSON `data.subscribed` is a boolean |
+| `hashtags` | — | the project's hashtags with `threadCount` (`lastUsed` only in `--full` or JSON; the service leaves it unset): `--search <text>` (prefix match), `--cursor <token>`, `--limit 1-100` (default 10), `--fields a,b` or `--fields all`, `--full` |
 
 ```bash
 unity collaboration reactions add $ANNOTATION_ID 👍 --cloud-project $PROJ
@@ -389,6 +392,11 @@ unity collaboration read $ANNOTATION_ID --cloud-project $PROJ   # mark thread re
 # Per-thread notification subscription for the current user
 unity collaboration subscribe $ANNOTATION_ID --cloud-project $PROJ
 unity collaboration unsubscribe $ANNOTATION_ID --cloud-project $PROJ
+unity collaboration subscription $ANNOTATION_ID --cloud-project $PROJ --format json
+
+# Hashtags in use, then the threads carrying one
+unity collaboration hashtags --search des --cloud-project $PROJ
+unity collaboration annotations --hashtag design --cloud-project $PROJ
 
 # Thread thumbnails
 unity collaboration thumbnail upload $ANNOTATION_ID ./shot.png --cloud-project $PROJ
@@ -450,7 +458,7 @@ usage error.
 | `jira server delete` | `<serverConfigId>` | `--cloud-org` (required); confirmation |
 | `jira server update` | `<serverConfigId>` | `--cloud-org` (required) + at least one of `--url`/`--username`/`--key-from-stdin`/`--key`/`--name` |
 | `jira server test` | none | `--cloud-org`, `--url`, `--username`, and the API token through `--key-from-stdin` (preferred) or `--key`; all required; validates credentials **without persisting** |
-| `jira server users` | `<serverConfigId>` | `--cloud-org` (required), `--query <text>` — search Jira users |
+| `jira server users` | `<serverConfigId>` | `--cloud-org` (required), `--query <text>` — search Jira users. With `--cloud-project` instead, searches through that project: needs project access, not organization admin rights |
 | `jira server projects` | `<serverConfigId>` | `--cloud-org` (required) — lists **Jira-side** projects on the server |
 | `jira server permissions` | `<serverConfigId>` | `--cloud-org`, `--jira-project-id` — both required; checks required Jira permissions |
 

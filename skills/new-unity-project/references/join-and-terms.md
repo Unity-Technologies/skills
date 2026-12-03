@@ -16,7 +16,7 @@ the link is often the saved default org refusing new projects — retry
 no-identity. A result carrying a `steps` field reconciles step-by-step from it.
 
 `--module` only applies when the run installs the Editor: on `data.editorInstalled: false`, add
-the platform modules with `unity install-modules -e <version> -m <platform-modules> --accept-eula`
+the platform modules with `unity install-modules --editor-version <version> -m <platform-modules> --accept-eula`
 (skips what's already there). If create failed, surface the error (`unity-cli` troubleshooting)
 and stop — a failed install creates no project, and nothing downstream works without an Editor.
 

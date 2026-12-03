@@ -39,6 +39,7 @@ repeat.
 | 16 | `JOB_SUSPENDED` | yes | A job the command watched waits on a person to resume or approve it. |
 | 17 | `UNAVAILABLE` | yes | The target answered but can't do this now: it is busy. |
 | 18 | `AWAITING_INPUT` | yes | The target answered but waits on a person first: a dialog to dismiss, a prompt to answer. |
+| 19 | `PARTIAL_RESULT` | yes | The command answered, but part of its report could not be read. |
 | 130 | `INTERRUPTED` | yes | Interrupted by Ctrl-C (SIGINT). |
 | 141 | `OUTPUT_CLOSED` | no | The reader of stdout closed the pipe. |
 | 143 | `TERMINATED` | yes | Terminated by SIGTERM. |
@@ -49,5 +50,6 @@ and a timed-out one `14`, so CI can retry those and never blindly re-run a faili
 earlier items of the same install may already be in place (`data.completedUids`). `10` is
 `unity open --until-ready` only; the Editor is still running. `17` is an Editor that is loading,
 compiling, reloading or in Safe Mode: retry later. `18` is a modal dialog blocking it: list and
-answer it with `unity command editor dialog`, then retry.
+answer it with `unity command editor dialog`, then retry. `19` is `unity preflight` only: some
+sections could not be read, and the ones that were are in `data`.
 
