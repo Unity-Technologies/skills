@@ -17,42 +17,73 @@ release's own dated section once the CLI actually ships it.
 
 ## [Unreleased]
 
+## CLI `1.2.0` (2026-12-02)
+
+Aligned to the CLI's `1.2.0` release. Everything below was documented ahead of the release and ships in it.
+
 ### Added
 
-- **Insecure credential storage**: `auth-license-cloud.md` documents `unity auth login --insecure-storage`, the opt-in that keeps a sign-in in a plain file when no system credential store works, and says the CLI no longer falls back to that file without it. Pending the CLI release that adds it.
-- **MCP filter and groups**: `integration-advanced.md` says that with `--tool-groups`, a `--tools` or `--exclude-tools` entry also matches a group by its dotted or tool name (`--tools editor_playmode`), and that an `--exclude-tools` entry matching `unity-cli-status` hides it. Pending the CLI release that adds groups.
-- **MCP group filter**: `integration-advanced.md` documents `unity mcp --exclude-tool-groups <list>`, which hides whole Editor command groups and refuses a call to any of their commands, and says an `--exclude-tools` list keeps working with groups. Pending the CLI release that adds it.
-- **MCP annotation filter**: `integration-advanced.md` documents `unity mcp --exclude-annotations <list>`, which hides the Editor commands whose MCP annotations include `read-only`, `destructive`, `idempotent` or `open-world`, and refuses a call to one. Pending the CLI release that adds it.
-- **`skill uninstall`**: `integration-advanced.md` documents `unity skill uninstall <skill>` and `--all`, with `--client`, `--dry-run` and `--force`, and says it deletes only the files the CLI wrote and keeps an edited copy. It also says `skill show --skill` reads any skill an install writes, that `skill sync --hook` installs nothing outside a real Claude Code hook, and the warning when a global copy hides a project skill. Pending the CLI release that adds them.
-- **`unity-pipeline` skill install**: `integration-advanced.md` says `unity pipeline install` and `upgrade` install the `unity-pipeline` agent skill, documents `install --no-skill` and `upgrade --no-skill`, and documents the `AGENT_PIPELINE_SKILL_MISSING` tip after `unity command`. Pending the CLI release that adds them.
+- **Build Automation area in `unity bug`**: `diagnostics-maintenance.md` documents `--area cloud-build` for Unity Build Automation (cloud builds), and `cloud-automation.md` says to offer it, after asking, when a failure is on Unity Build Automation's side.
+- **`projects audit` rules on Unity 6.4**: `projects-templates.md` says the command installs rules below 3.0.0 for the Project Auditor built into Editors before Unity 6000.5, asks before moving registry rules 3.0.0 or later down, documents `--yes`, and adds `PROJECTS_AUDIT_RULES_INCOMPATIBLE` (exit `2` when it can't ask, `6` when the user says no).
+- **Plugin commands in `unity commands`**: `integration-advanced.md` says `unity commands` lists the commands an installed plugin adds (`unity-cloud`'s below `cloud`), marked `source: "plugin"` with the `plugin` executable, and that `--grep` searches them.
+- **Shared download cache**: `global-flags-env.md` documents `UNITY_DOWNLOAD_CACHE` and `config-hub.md` the `downloadCache` key, which point `unity install` and `install-modules` at a folder several CI runners can share: each payload downloads once under a lock, is checksum-verified before reuse, and stays after the install.
+- **Preflight**: `diagnostics-maintenance.md` documents `unity preflight`, which reports sign-in, organizations, license, installed Editors and accepted terms in one call, and `exit-codes.md` adds exit `19` (`PARTIAL_RESULT`) for a report with unread sections.
+
+## CLI `1.1.0` (2026-11-25)
+
+Aligned to the CLI's `1.1.0` release. Everything below was documented ahead of the release and ships in it.
+
+### Added
+
+- **`skill uninstall`**: `integration-advanced.md` documents `unity skill uninstall <skill>` and `--all`, with `--client`, `--dry-run` and `--force`, and says it deletes only the files the CLI wrote and keeps an edited copy. It also says `skill show --skill` reads any skill an install writes, that `skill sync --hook` installs nothing outside a real Claude Code hook, and the warning when a global copy hides a project skill.
+- **`unity-pipeline` skill install**: `integration-advanced.md` says `unity pipeline install` and `upgrade` install the `unity-pipeline` agent skill, documents `install --no-skill` and `upgrade --no-skill`, and documents the `AGENT_PIPELINE_SKILL_MISSING` tip after `unity command`.
 
 ### Changed
 
 - **In a web chat, install nothing**: the main skill file tells agents in a web chat not to install the CLI or an Editor, and to give the user the commands to run on their own computer instead. CI runners and build machines still install as before.
 - **Load `unity-pipeline` before driving an Editor**: the main skill file now tells agents to load the `unity-pipeline` skill before using `unity command`, and how to install it. It replaces the line saying the package ships that skill, which package 1.0.0 does not.
-- **Slimmer main page and guardrails**: The main skill file keeps the search, Editor-driving and command-map content and moves global flags, environment variables, exit codes, common workflows, notes and the worktree recipe into `references/`. It adds a Guardrails section (ask first, restore point, no `console clear`, final console check and report).
-- **`recompile` exits 12 with no Editor**: `build-run-test.md` says `unity recompile` exits `12` (`EDITOR_UNREACHABLE`), not `7`, when no Editor answers, including while the Editor reloads after a fix. Treat `12` as worth retrying. `errors[0].code` is still `EDITOR_NOT_RUNNING`. Pending the CLI release that changes the exit code.
-- **`close` on a path that isn't a project fails**: `projects-templates.md` says `unity close` and `unity projects close` exit `11` with `PROJECTS_CLOSE_NOT_A_PROJECT` for a path with no `Assets` or `ProjectSettings` folder, where they used to succeed with `not_open`. Pending the CLI release that changes it.
-- **Don't clear the user's console**: `playmode-verification-loop.md` tells agents never to run `console clear`, which also deletes the user's own entries, and to read only their own entries with `console get --since <cursor>` from the cursor `console status` returns.
-- **MCP tool groups**: `integration-advanced.md` says `unity mcp --tool-groups` lists one tool per Editor command group, which takes the command in `command` and its parameters in `args` and lists every command's parameters in its description, that `unity mcp configure` writes the option while an entry an older `configure` wrote keeps one tool per command and the allow list that names them, that `--tools` and `--exclude-tools` hide commands from their groups, and that commands which run code (`script_eval`, `exec`) stay their own tools. Pending the CLI release that adds groups.
-
-- **Kebab-case Pipeline command parameters**: `integration-advanced.md`, `playmode-verification-loop.md`, the `runtime-verify` skill and the `new-unity-project` skill spell Editor command parameters the way the Pipeline package now accepts them: `--enabled` (was `--enable`), `--output-path` for every capture command (was `--save_path` and `--output`), `--wait-id`, `--async-tests`, `--include-inline-image`, `--max-resolution`, and `find-type` and `on-met.capture` inside `job wait`. The Pipeline rejects the old spellings with `INVALID_COMMAND_ARGS`. Pending the `com.unity.pipeline` release that renames them.
-
-## CLI `1.1.0` (2026-11-25)
-
-Aligned to the CLI's `1.1.0` release. Cut automatically by the release that published it, from the skill as it stood in that release — so this entry covers the documentation changes that had already landed by then. Anything worth calling out individually is added here in a follow-up pass.
 
 ## CLI `1.0.1` (2026-11-16)
 
-Aligned to the CLI's `1.0.1` release. Cut automatically by the release that published it, from the skill as it stood in that release — so this entry covers the documentation changes that had already landed by then. Anything worth calling out individually is added here in a follow-up pass.
+Aligned to the CLI's `1.0.1` release. Everything below was documented ahead of the release and ships in it.
+
+### Added
+
+- **MCP filter and groups**: `integration-advanced.md` says that with `--tool-groups`, a `--tools` or `--exclude-tools` entry also matches a group by its dotted or tool name (`--tools editor_playmode`), and that an `--exclude-tools` entry matching `unity-cli-status` hides it.
+
+### Changed
+
+- **Slimmer main page and guardrails**: The main skill file keeps the search, Editor-driving and command-map content and moves global flags, environment variables, exit codes, common workflows, notes and the worktree recipe into `references/`. It adds a Guardrails section (ask first, restore point, no `console clear`, final console check and report).
 
 ## CLI `1.0.0` (2026-11-12)
 
-Aligned to the CLI's `1.0.0` release. Cut automatically by the release that published it, from the skill as it stood in that release — so this entry covers the documentation changes that had already landed by then. Anything worth calling out individually is added here in a follow-up pass.
+Aligned to the CLI's `1.0.0` release. Everything below was documented ahead of the release and ships in it.
+
+### Added
+
+- **Insecure credential storage**: `auth-license-cloud.md` documents `unity auth login --insecure-storage`, the opt-in that keeps a sign-in in a plain file when no system credential store works, and says the CLI no longer falls back to that file without it.
+- **MCP group filter**: `integration-advanced.md` documents `unity mcp --exclude-tool-groups <list>`, which hides whole Editor command groups and refuses a call to any of their commands, and says an `--exclude-tools` list keeps working with groups.
+- **MCP annotation filter**: `integration-advanced.md` documents `unity mcp --exclude-annotations <list>`, which hides the Editor commands whose MCP annotations include `read-only`, `destructive`, `idempotent` or `open-world`, and refuses a call to one.
+
+### Changed
+
+- **`recompile` exits 12 with no Editor**: `build-run-test.md` says `unity recompile` exits `12` (`EDITOR_UNREACHABLE`), not `7`, when no Editor answers, including while the Editor reloads after a fix. Treat `12` as worth retrying. `errors[0].code` is still `EDITOR_NOT_RUNNING`.
+- **`close` on a path that isn't a project fails**: `projects-templates.md` says `unity close` and `unity projects close` exit `11` with `PROJECTS_CLOSE_NOT_A_PROJECT` for a path with no `Assets` or `ProjectSettings` folder, where they used to succeed with `not_open`.
+- **Don't clear the user's console**: `playmode-verification-loop.md` tells agents never to run `console clear`, which also deletes the user's own entries, and to read only their own entries with `console get --since <cursor>` from the cursor `console status` returns.
+- **MCP tool groups**: `integration-advanced.md` says `unity mcp --tool-groups` lists one tool per Editor command group, which takes the command in `command` and its parameters in `args` and lists every command's parameters in its description, that `unity mcp configure` writes the option while an entry an older `configure` wrote keeps one tool per command and the allow list that names them, that `--tools` and `--exclude-tools` hide commands from their groups, and that commands which run code (`script_eval`, `exec`) stay their own tools.
+
+### Fixed
+
+- **`--output` names a file, `--output-dir` a directory**: `build-run-test.md` writes `unity build -o, --output` and says `--output-path` still works. `collaboration.md` writes `-o, --output` for `annotations export`, `attachments download` and `thumbnail download`. The main skill file, `projects-templates.md`, `version-control.md` and the `new-unity-project` skill write `--output-dir` for `projects create` and `clone`, `templates create` and `vcs git worktree add`, and say `clone --output-dir` is the exact destination, not a parent. The old spellings still work, with a deprecation warning.
 
 ## CLI `1.0.0-beta.17` (2026-11-05)
 
-Aligned to the CLI's `1.0.0-beta.17` release. Cut automatically by the release that published it, from the skill as it stood in that release — so this entry covers the documentation changes that had already landed by then. Anything worth calling out individually is added here in a follow-up pass.
+Aligned to the CLI's `1.0.0-beta.17` release. Everything below was documented ahead of the release and ships in it.
+
+### Changed
+
+- **Analytics on by default, no first-run prompt**: `diagnostics-maintenance.md` says the CLI never asks, that a user who never chose is opted in and told once by a stderr notice, and that an earlier choice, the Hub's setting and `DO_NOT_TRACK` are kept. The notice and `analytics status` now link the privacy policy, and `status` no longer prints the ping hint. The main skill file drops `UNITY_NO_CONSENT_PROMPT` and the banner above the prompt.
+- **Kebab-case Pipeline command parameters**: `integration-advanced.md`, `playmode-verification-loop.md`, the `runtime-verify` skill and the `new-unity-project` skill spell Editor command parameters the way the Pipeline package now accepts them: `--enabled` (was `--enable`), `--output-path` for every capture command (was `--save_path` and `--output`), `--wait-id`, `--async-tests`, `--include-inline-image`, `--max-resolution`, and `find-type` and `on-met.capture` inside `job wait`. The Pipeline rejects the old spellings with `INVALID_COMMAND_ARGS`.
 
 ## CLI `1.0.0-beta.16` (2026-11-03)
 
@@ -68,24 +99,14 @@ Aligned to the CLI's `1.0.0-beta.16` release. Everything below was documented ah
 - **`unity auth broker ensure`**: `auth-license-cloud.md` documents starting the sign-in service for a plugin, its five states, exit codes and error codes.
 - **Remote Config kill switch and Cloud Save slot in `projects create`**: `projects-templates.md` says a create that links the project to Unity Cloud sets `liveops_enabled` to `true` on the server (add-only, never in a `.rc` file, and only by creating the `settings` config: an existing one is never written and the `notAdded` flag asks for the key to be added in the dashboard), adds `com.unity.remote-config` and `Assets/LiveOps/`, adds `com.unity.services.cloudsave` and `Assets/PlayerSave/` with one save slot, and that `--bare`, `--no-cloud` and a failed link leave both out. The `steps` report gains `remoteConfig` and `cloudSave`.
 
+### Changed
+
+- **Busy and dialog-blocked Editors**: The main skill file lists exit `17` (`UNAVAILABLE`) for an Editor that is loading, compiling, reloading or in Safe Mode, and `18` (`AWAITING_INPUT`) for one a modal dialog blocks, with what to do for each.
+- **Local package docs in `docs --package`**: `diagnostics-maintenance.md` and `docs-workflow.md` say `unity docs --package` opens the project's own `Documentation~` page when it has one, offline, that `--online` skips it and `--url` still prints the online manual, and that JSON reports `resolvedBy: local`, `source: local` and `path`.
+
 ### Fixed
 
 - **Commit ids in `projects clone --ref`**: `projects-templates.md` says a git `--ref` is a branch, a tag, or a commit id, full or abbreviated, that is checked out after the clone.
-- **`--output` names a file, `--output-dir` a directory**: `build-run-test.md` writes `unity build -o, --output` and says `--output-path` still works. `collaboration.md` writes `-o, --output` for `annotations export`, `attachments download` and `thumbnail download`. The main skill file, `projects-templates.md`, `version-control.md` and the `new-unity-project` skill write `--output-dir` for `projects create` and `clone`, `templates create` and `vcs git worktree add`, and say `clone --output-dir` is the exact destination, not a parent. The old spellings still work, with a deprecation warning. Pending the change shipping in a CLI release.
-- **`skill install --all`**: `integration-advanced.md` documents installing the Unity skills into every agent client on the machine, which clients it maps each plugin agent to, that it runs no agent CLI and needs no git, its per-client lines, exit codes and json records, and that the install scripts run it. Pending the change shipping in a CLI release.
-- **Plugin areas in `unity bug`**: `diagnostics-maintenance.md` documents `--area ugs|plastic|ai|transform`, that a plugin area attaches that plugin's own logs, and the `Installed plugins:` line every report carries. Pending the change shipping in a CLI release.
-- **`unity setup qwen`**: `integration-advanced.md` documents installing Unity's agent plugin into Qwen Code, the `qwen` commands it runs, where it reads an existing install, the enable step that turns a disabled one back on, and the not-found and install-failed error codes. `SECURITY.md` extends the plugin-install fence to it. Pending the change shipping in a CLI release.
-- **OpenCode skill client**: `integration-advanced.md` lists `opencode` among the `unity skill install` clients and names its skill folders. It also says the install skips a copy OpenCode already loads from `.claude/skills` or `.agents/skills`. Pending the change shipping in a CLI release.
-- **Cinemachine and Run In Background in `projects create`**: `projects-templates.md` says every 3D create adds `com.unity.cinemachine` (the newest release that supports the engine version), that a 2D project skips it with the new `NOT_APPLICABLE` reason, that every create sets `runInBackground: 1` in `ProjectSettings.asset`, and that neither writes an account-scoped value. The `steps` report gains `cinemachine` and `runInBackground`, and `--bare` leaves both out. Pending the change shipping in a CLI release.
-- **Unity skills repo in `skill install` and `setup`**: `integration-advanced.md` says `unity skill install` also installs the Unity skills pinned from the Unity-Technologies/skills repository, that `--skill` repeats and takes a comma list, that the source is fixed, what an offline run installs, and the `source` and `commit` record fields. It documents `unity setup <agent> --yes` installing those skills when the plugin can't be installed, with `installedVia` and `skillsToLoad`. `SECURITY.md` covers the download. Pending the change shipping in a CLI release.
-- **`skill show --skill`**: `integration-advanced.md` documents `unity skill show --skill new-unity-project`, which prints that embedded skill instead of `unity-cli`. Pending the change shipping in a CLI release.
-- **Pipeline on Unity 6000.5.0 to 6000.5.2**: `projects-templates.md` says `projects create` leaves the Pipeline package out on those Editors, which can't start its server, and raises `PIPELINE_EDITOR_UNSUPPORTED` (a stderr warning outside json and ndjson) saying to update to 6000.5.3f1 or later. `integration-advanced.md` says `STATUS_PIPELINE_LOAD_PENDING` on those Editors names the cause. Pending the change shipping in a CLI release.
-- **Administrator prompt needs a terminal**: `editors-install.md` says `uninstall`, `editors prune --remove` and `editors upgrade --replace` open the administrator password dialog for a folder this user can't delete only on a terminal, after one line saying why, and otherwise stop before removing anything with exit 2 and `UNINSTALL_ELEVATION_NEEDS_TERMINAL`. Pending the change shipping in a CLI release.
-- **`projects upgrade` on an open project**: `projects-templates.md` says the upgrade exits `6` with "already open in a running Editor" and launches nothing when an Editor already holds the project, and to ask the user to close it first. Pending the change shipping in a CLI release.
-- **Setting up a Build Automation build target**: The main skill file and `cloud-automation.md` document `pipeline cloud-build targets create`, `update` and `auditlog` (one option per field, or `--file` with a JSON target, `-` for stdin), `connections` and `connections create`, `scm check-url`, `credentials <platform> upload` and `org free-tier`, the order to run them in, and that passwords and tokens come from stdin or an environment variable, never an argument. Pending the change shipping in a CLI release.
-- **Streamed `unity command` output**: `integration-advanced.md` says a newer Editor formats and streams a named command's output, in the format `--plain` or `--json` picks, narrowed by `--fields`, that piped stdin and Ctrl-C reach the command, and that the CLI exits with the command's code. Pending the change shipping in a CLI release.
-- **`unity auth broker ensure`**: `auth-license-cloud.md` documents starting the sign-in service for a plugin, its five states, exit codes and error codes. Pending the change shipping in a CLI release.
-- **Remote Config kill switch and Cloud Save slot in `projects create`**: `projects-templates.md` says a create that links the project to Unity Cloud sets `liveops_enabled` to `true` on the server (add-only, never in a `.rc` file, and only by creating the `settings` config: an existing one is never written and the `notAdded` flag asks for the key to be added in the dashboard), adds `com.unity.remote-config` and `Assets/LiveOps/`, adds `com.unity.services.cloudsave` and `Assets/PlayerSave/` with one save slot, and that `--bare`, `--no-cloud` and a failed link leave both out. The `steps` report gains `remoteConfig` and `cloudSave`. Pending the change shipping in a CLI release.
 
 ## CLI `1.0.0-beta.15` (2026-10-29)
 
@@ -112,11 +133,6 @@ Aligned to the CLI's `1.0.0-beta.15` release. Everything below was documented ah
 
 ### Changed
 
-- **Analytics on by default, no first-run prompt**: `diagnostics-maintenance.md` says the CLI never asks, that a user who never chose is opted in and told once by a stderr notice, and that an earlier choice, the Hub's setting and `DO_NOT_TRACK` are kept. The notice and `analytics status` now link the privacy policy, and `status` no longer prints the ping hint. The main skill file drops `UNITY_NO_CONSENT_PROMPT` and the banner above the prompt. Pending the change shipping in a CLI release.
-- **Local package docs in `docs --package`**: `diagnostics-maintenance.md` and `docs-workflow.md` say `unity docs --package` opens the project's own `Documentation~` page when it has one, offline, that `--online` skips it and `--url` still prints the online manual, and that JSON reports `resolvedBy: local`, `source: local` and `path`. Pending the change shipping in a CLI release.
-- **Busy and dialog-blocked Editors**: The main skill file lists exit `17` (`UNAVAILABLE`) for an Editor that is loading, compiling, reloading or in Safe Mode, and `18` (`AWAITING_INPUT`) for one a modal dialog blocks, with what to do for each. Pending the change shipping in a CLI release.
-- **`plugin install` and `plugin upgrade` install a plugin's skill**: `integration-advanced.md` says they write the skill a plugin ships into every AI client that already has the Unity skill, and leave other clients alone. Pending the change shipping in a CLI release.
-- **`job wait` timeout parameter**: `playmode-verification-loop.md` uses `--timeout` (seconds, default 30, clamped 0 to 600) for `unity command job wait`, the name `com.unity.pipeline` 0.9.1-exp.1 uses in place of `--timeout_s`, and notes that it needs the `--` fence like `script eval`'s `timeout`. Pending the change shipping in a CLI release.
 - **`plugin install` and `plugin upgrade` install a plugin's skill**: `integration-advanced.md` says they write the skill a plugin ships into every AI client that already has the Unity skill, and leave other clients alone.
 - **`job wait` timeout parameter**: `playmode-verification-loop.md` uses `--timeout` (seconds, default 30, clamped 0 to 600) for `unity command job wait`, the name `com.unity.pipeline` 0.9.1-exp.1 uses in place of `--timeout_s`, and notes that it needs the `--` fence like `script eval`'s `timeout`.
 - **Parse stdout alone**: The main skill file says never to merge stderr into stdout (`2>&1`) when parsing `--format json` or `ndjson`, since stderr carries human diagnostics and the Claude Code install hint line, which trail the JSON and break a parser. It says to capture the streams separately or discard stderr.
@@ -137,6 +153,8 @@ Aligned to the CLI's `1.0.0-beta.15` release. Everything below was documented ah
 - **One meaning per short flag, part two**: The main skill file lists every short flag with its one meaning, and says `--follow`, `--input`, `--log-file`, `--modified`, `--reset`, `--output-path` and `--out` have no short flag. `build-run-test.md` and `projects-templates.md` write `--log-file` and `--modified` in full.
 - **Which Editor version create uses**: `projects-templates.md` says `projects create` takes `--editor-version`, else the stored default, else the newest installed Editor, else the latest release when none is installed. It says `latest` and `lts` name releases rather than installed Editors, and that a version with no installed Editor fails with `ENGINE_NOT_INSTALLED`. It also says a json or ndjson run notes a newer official release with an `ENGINE_UPDATE_AVAILABLE` notification.
 - **Every listing has one JSON shape**: The main skill file says to read a listing's rows from `.data.items[]`, with `total`, `nextPage` or `nextCursor`, and `partial` beside them, and the ndjson `result` line carrying `count` and the same paging. `cloud-automation.md`, `integration-advanced.md` and `projects-templates.md` read `items` and page with `nextPage`.
+- **SECURITY.md no longer coaches scanners**: the section on how to read an automated scanner's verdict is gone. It asked readers to discount verdicts, which a scanner reads as the skill vouching for itself; the accepted risks and their safeguards are unchanged.
+- **Play Mode loop turns auto-tick back off**: `playmode-verification-loop.md` step 8 and the command summary turn `editor set_auto_tick` off after `editor.playmode stop`, next to the Run In Background revert, unless the agent will keep driving the Editor.
 
 ### Removed
 
@@ -182,8 +200,6 @@ Aligned to the CLI's `1.0.0-beta.14` release. Everything below was documented ah
 
 ### Changed
 
-- **SECURITY.md no longer coaches scanners**: the section on how to read an automated scanner's verdict is gone. It asked readers to discount verdicts, which a scanner reads as the skill vouching for itself; the accepted risks and their safeguards are unchanged.
-- **Play Mode loop turns auto-tick back off**: `playmode-verification-loop.md` step 8 and the command summary turn `editor set_auto_tick` off after `editor.playmode stop`, next to the Run In Background revert, unless the agent will keep driving the Editor.
 - **`setup claude` installs from the official marketplace**: `integration-advanced.md` and `SECURITY.md` say `unity setup claude` runs `claude plugin marketplace add anthropics/claude-plugins-official` and `claude plugin install unity@claude-plugins-official`, and that an earlier `unity@unity-agent-plugin` install is reported as installed.
 - **`unity mcp` desktop capture is opt-in**: `integration-advanced.md` says `capture_game_view` and `capture_scene_view` return an error when the Editor can't be captured, and fall back to a screenshot of every display only when `UNITY_MCP_DESKTOP_FALLBACK=1` is set for the server.
 - **Search rows say what matched**: The main skill file and `integration-advanced.md` say each `commands --grep` and `command --query` row carries `path` and `matchedOn` (`name`, `description` or `option`) beside `kind`, `description` and `invoke`, that an installed plugin's `invoke` is `unity <id>`, and that tsv appends `path` and `matchedOn` as its last columns.
