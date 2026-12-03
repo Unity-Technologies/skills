@@ -12,7 +12,7 @@ allowed-tools:
 A flow from an idea to a running, version-controlled Unity project that plays. This skill owns the **flow** —
 mode, defaults, ordering, background installs, handoffs.
 
-**Delegates to (read these for the actual commands — don't reinvent them):**
+**Delegates to (read these for the commands — don't reinvent them):**
 - **`unity-cli`** — install, auth/license, Editor install, creation, source control, open. Its
   "Bootstrap a new project from scratch" workflow is the backbone here.
 - **`unity-package-management`** — packages with the Pipeline `package` commands (C# script fallback).
@@ -36,8 +36,8 @@ Run **paved** unless the user asks for the interview — in words ("ask me quest
 or by pushing back on the manifest; mode is decided once per session. The paved contract:
 **parse the prompt first** · **fill gaps from the Defaults table** · **print the manifest** before
 the create launches · **proceed**, asking only on pushback or an unruled fork ·
-**never consume a human gate** — sign-in, license activation and publishing each need the user's
-yes, asked as a question you wait on (see Sign-in and license). A **bare/minimal** ask gets
+**never consume a human gate** — sign-in, license activation and publishing the game each need the
+user's yes, asked as a question you wait on. A **bare/minimal** ask gets
 `--bare`, skips the floors, and states the cost (identity, saves, ranks unwired; no playable loop).
 Bare runs Steps 1–5 (only the packages the user named), skips 6, 7, 9 and 10's publish ask
 (the report names the route for later), commits (Step 8), and hands off (Step 11) without the baton.
@@ -49,13 +49,12 @@ floors, baton) are asked at their steps there, never assumed.
 
 Run `unity auth status --format json` and `unity license status --format json` first. If either
 shows the user signed out or without an active license, ask **one** question that covers both,
-with your client's multiple-choice question tool (plain text only without one), and wait for the
+with your client's multiple-choice tool (plain text without one), and wait for the
 answer. Send it together with the delegated-skills offer (below) and any Step 1 question, so the
-user answers once. Offer the free
-**Unity Personal** license as the default choice, with the other license types (a subscription the
-account already has, a serial, a floating server) as alternatives. The question says that a yes
+user answers once. Offer the free **Unity Personal** license as the default, with the account's subscription, a serial
+or a floating server as alternatives. The question says that a yes
 also accepts the Unity Editor Software Terms
-(https://unity.com/legal/editor-terms-of-service/software) for every Editor this run opens, installed now or already on the machine, and
+(https://unity.com/legal/editor-terms-of-service/software) for every Editor this run opens, and
 the Personal choice says it accepts the Unity Personal EULA (the same page), so the user sees both
 before answering. Every Editor stops on its own terms dialog the first time it opens until they are
 accepted, and an agent can't see or click that dialog. When sign-in and license are already set
@@ -89,7 +88,7 @@ create will do (the URP template per `--template 3d|2d`, never a guessed id):
 > **Paved assumptions:** Unity <editor> · <URP template, 2D/3D> · <platforms> · <monetization> ·
 > anonymous player accounts (create's, else one bootstrap script) · <version control> ·
 > cloud-linked with diagnostics (create's defaults, narrated from the result) · floor packages
-> (Cinemachine; identity + live services when cloud-linked) · craft floors on via `craft-game-floors` ·
+> (Cinemachine; identity + live services when cloud-linked) · craft floors on via `craft-game-floors` · <[telemetry](references/telemetry.md)> ·
 > at least one playable loop (<verb · goal · pressure>, or the user's stated shape), scored by its
 > done gate · a one-line handoff note for the project's CLAUDE.md, written only on your yes.
 > Say the word to change any of these; otherwise I'm proceeding.
@@ -98,10 +97,13 @@ Step 3 reconciles the result against it.
 
 ## Before Step 1: check the delegated skills are loaded
 
-Look for `unity-cli`, `unity-package-management`, `urp-postprocessing`, `create-ui`, `build-live-game`
-and `craft-game-floors` in your client's skills. If any is missing, say which and what it does, and offer the install routes
+Look for `unity-cli`, `unity-package-management`, `urp-postprocessing`, `create-ui`, `build-live-game`,
+`craft-game-floors` and `instrument-game-telemetry` in your client's skills. If any is missing, say which and what it does, and offer the install routes
 in [references/skill-setup.md](references/skill-setup.md), in the same question as sign-in and
-license — never install without a yes. A decline gets the fallback at its step, gap named in the
+license — never install without a yes. Your first message also says in one line, not as a question,
+that you'll add game telemetry, registering the game's events in their cloud project; a no stops
+it.
+A decline gets the fallback at its step, gap named in the
 report; without `unity-package-management`, Step 5 can't run, so say so before Step 2.
 
 ## The flow — and where the parallelism is
@@ -155,7 +157,7 @@ Confirm prerequisites, then **start the create as a background task** (`unity-cl
 names and auth / license setup):
 
 ```bash
-unity --version   # sign-in and license: settled before your first question (see above)
+unity --version   # sign-in and license: settled before your first question
 
 # Start in the BACKGROUND.
 # --bare only on the user's ask (see Mode).
@@ -164,7 +166,7 @@ unity projects create "<Name>" --output-dir <dir> \
   [--editor-version <version|latest>] [--cloud-org <id>] --format json
 ```
 
-Its one result covers any install and the create. With nothing left to ask, just wait.
+Its one result covers any install and the create.
 
 **Template:** `--template 3d` / `2d` resolve to the URP templates. Pass a Built-in template id only
 when the user asks for Built-in (deprecated from 6.5, removed in 6.7).
@@ -239,7 +241,7 @@ only if not — headless/CI uses the "Import & save headlessly" method in
   git status                    # Library/ Temp/ obj/ Build/ must NOT be staged
   git commit -m "Initial Unity project: <Name>"
   ```
-  Every `.cs`/asset is committed together with its `.meta`.
+  Every `.cs`/asset is committed with its `.meta`.
 - **Unity Version Control (UVCS):** check in through the workspace from Step 4 — no `git` step;
   generated folders stay excluded by the ignore rules.
 
@@ -252,7 +254,7 @@ A `--bare` run skips this step. Otherwise the Step 8 commit is the restore point
 `craft-game-floors`'s floors in its order: the gameplay camera, placeholder assets, character motion
 (floor 6), then **at least one playable loop** (floor 7): one verb, one visible goal, one pressure,
 a win or lose state, and a restart, or the shape the user stated (a sandbox has no lose state). Close the
-loop first, then build as far as the prompt reaches, one system per pass. Then the feel, audio, shell and live floors, and
+loop first, then build as far as the prompt reaches, one system per pass. Then the feel, audio, shell, live and telemetry (`telemetry.md`) floors, and
 its **done gate** last, scored on the running build. Commit with the Step 4 VCS, `.meta` files
 included. `craft-game-floors` missing and declined → build the loop from the
 shape above, skip the gate, gap named in the report.
@@ -265,7 +267,6 @@ say plainly what a yes uploads, and wait. It is public and on the user's account
 On a yes, follow [references/publish.md](references/publish.md): confirm the CLI has a publishing
 command, build WebGL through a build profile, upload, and read `urlKind` from the JSON result.
 Never retry an upload that may have been accepted, because that creates a second public listing.
-A declined publish is a one-line note in the report with the route to run later, never a nag.
 
 ## Step 11 — Hand off
 
@@ -304,9 +305,9 @@ user's follow-ups, any missing skill included.
 - **Do only what's asked. Don't change unrelated assets or files. Avoid long explanations.** Create one project and make only the changes the steps name, because the user will open this folder as their own.
 - **Never leave verification code in the user's script. Never build logging or detection they didn't ask for.**
 - **Restore point first.** Step 8's commit is the project's restore point. Make it before any gameplay work, and never rewrite or force-push it, so the user can return to a clean template.
-- **Ask before anything public or global**: signing in, installing agent skills, writing to `CLAUDE.md` or `AGENTS.md`, and publishing, because each is hard to undo or affects more than this project.
+- **Ask before anything public or global**: signing in, installing agent skills, writing to `CLAUDE.md` or `AGENTS.md` (telemetry's note aside), and publishing the game, as each is hard to undo or affects more than this project.
 - **Never run destructive commands** (`rm -rf`, `git reset --hard`, clearing the user's console) in the user's project.
-- **End with the Final report**, listing what was and was not done and anything skipped, so nothing is silent.
+- **End with the Final report**, listing what was and was not done and anything skipped.
 
 ## Scope
 

@@ -23,7 +23,7 @@ The camera is half of game feel and the first thing a hand-rolled implementation
 
 ## Orbit / inspect
 
-[`CinemachineOrbitalFollow`](https://docs.unity3d.com/Packages/com.unity.cinemachine@<VERSION>/manual/CinemachineOrbitalFollow.html) with three-ring setup for player-rotatable cameras; recenter after ~2 s idle. Use for creature/vehicle games where the subject is the point.
+[`CinemachineOrbitalFollow`](https://docs.unity3d.com/Packages/com.unity.cinemachine@<VERSION>/manual/CinemachineOrbitalFollow.html) with three-ring setup for player-rotatable cameras; recenter after ~2 s idle. On a project with the Input System active, read the installed Cinemachine's page on [`CinemachineInputAxisController`](https://docs.unity3d.com/Packages/com.unity.cinemachine@<VERSION>/manual/CinemachineInputAxisController.html) before wiring the look input. Adding that component wires its axes to Cinemachine's own default actions, a second actions asset, so re-point each axis at the project's look action. The touch route is a second on-screen stick or a look pad on the stick binding the look action already has. A raw pointer-delta binding also moves with the finger that is on the move stick, and its control-scheme group does not stop that: on a game this session created, re-path that binding to the mouse's delta or remove it; on an existing project, leave it and name it in the report. Use for creature/vehicle games where the subject is the point.
 
 ## 2D follow
 
@@ -44,8 +44,8 @@ Screenshake and impact kicks route through **Cinemachine Impulse** (source on th
 
 ## Verify
 
-Capture during movement (via `unity-cli`): player on the lower-third line, no wall in front of the lens, horizon level. Then the measured check, by eval rather than eyeball: read the rig's configured camera distance off the Third Person Follow component and compare it to the live `(camera.transform.position − target.position).magnitude` — if the live value is under ~80% of the configured one, something is fighting the rig; disable the deoccluder first and re-measure. Walk the player into a corner and repeat both the capture and the distance read.
+Capture during movement (via `unity-cli`): player on the lower-third line, no wall in front of the lens, horizon level. Then the measured check, by eval rather than eyeball: read the rig's configured camera distance off the Third Person Follow component and compare it to the live `(camera.transform.position − target.position).magnitude` — if the live value is under ~80% of the configured one, something is fighting the rig; disable the deoccluder first and re-measure. Walk the player into a corner and repeat both the capture and the distance read. For a player-rotated rig on a project with the Input System active, also read by eval that each axis's input action belongs to the project's actions asset.
 
 ## Expansion scope
 
-State-driven camera sets (gameplay/menu/photo), blend tuning, target groups for multiplayer framing (note: the deoccluder and Group Framing don't compose), split-screen, cutscene dolly tracks, mobile gyro/touch orbit.
+State-driven camera sets (gameplay/menu/photo), blend tuning, target groups for multiplayer framing (note: the deoccluder and Group Framing don't compose), split-screen, cutscene dolly tracks, gyro orbit.
