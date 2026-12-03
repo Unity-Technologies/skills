@@ -18,6 +18,8 @@ Tick every line before the Final report.
 - [ ] `.meta` files exist; first commit made; `Library/` excluded
 - [ ] At least one playable loop closed (floor 7, or the user's stated shape), the done gate run on
       the build, and the build committed (skipped on `--bare`)
+- [ ] Telemetry floor run through `instrument-game-telemetry` after the live floor and its state
+      in the report, or the reason it did not run (see `telemetry.md`)
 - [ ] Publish asked once after the Step 9 commit, never assumed; on a yes, the Unity Play link in
       the report (the gap named on CLI versions without `publish`)
 - [ ] Forward baton offered and written only on a yes (none on `--bare`); handoff done if applicable

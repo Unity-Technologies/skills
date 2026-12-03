@@ -15,7 +15,8 @@ adds the floors' needs: Cinemachine for any gameplay camera (2D rigs included);
 `com.unity.services.authentication` when Step 6 wires identity; and the live floor's services set
 on cloud-linked projects — in this pass, not at shell time. Cloud save and remote config come from
 create: when its `steps` report `cloudSave` and `remoteConfig` as `done` or `present`, skip them and
-add only what is left (leaderboards). The template already provides the
+add only what is left (leaderboards). The telemetry package is not in this pass (`telemetry.md`).
+The template already provides the
 render pipeline — never add `com.unity.render-pipelines.universal` on a Built-in template
 (materials go pink) or vice versa. Read the list back before installing (paved: print it now);
 verify `manifest.json` after.
@@ -37,7 +38,9 @@ builds on.
 **A `--bare` run skips the floors too** (the Mode section's stated cost). Otherwise **load the
 `craft-game-floors` skill** (checked in Before Step 1) and follow its floors through the
 build — art bible and lighting with the baseline (Step 7), then camera, character motion, the
-playable loop, feedback, audio, shell, live floor, and its done gate (Step 9).
+playable loop, feedback, audio, shell, live floor, telemetry, and its done gate (Step 9). Read
+`telemetry.md` again before the telemetry floor, in guided mode too: it holds the ask, the package
+rule and when the floor must not run.
 Its values supersede the skill's own fallbacks (`visual-baseline.md` items 1 to 6 and the main
 skill file's Step 9 loop) whenever present, version skew included. Missing
 and declined → fallbacks, gap named in the report.
