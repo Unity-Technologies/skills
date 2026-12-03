@@ -1,7 +1,7 @@
 # Cloud Code Scripts and Modules Reference
 
-Covers **Cloud Code modules** (`.ccmu`, authored natively in the Editor), **legacy modules** (`.ccmr`
-references to a .NET solution built outside Unity) and JavaScript **scripts**. For CloudBehaviours, see the CloudBehaviours reference.
+Covers **Cloud Code modules**, authored natively in the Editor as Cloud Code Module (Unity) `.ccmu` assets, **legacy modules** (Cloud Code Module Reference `.ccmr`
+files that point at a .NET solution built outside Unity) and JavaScript **scripts**. For CloudBehaviours, see the CloudBehaviours reference.
 
 > **On Unity 6000.5+, create new C# modules as `.ccmu`.** They are authored inside the Unity project, compile with it, and
 > generate their client bindings at compile time — no separate solution, no `dotnet publish`. `.ccmr` is

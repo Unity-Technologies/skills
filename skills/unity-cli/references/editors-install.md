@@ -40,6 +40,8 @@ unity editors --watch
 unity editors --installed --watch
 ```
 
+`unity editors --releases` fails when the releases service can't be reached or answers with an error, instead of printing an empty list: exit `7` when it is unreachable, `14` on a timeout, `3` on a `401` or `403`, and `6` on any other error status.
+
 `unity editors` honors `--format tsv` and `--format ndjson` for its default listing. Identifier columns keep their natural width even if the table exceeds the terminal — they are no longer silently truncated.
 
 In the `--json` and `--format ndjson` rows of an installed Editor, read `moduleNames`, an array of the installed platforms (with `--long`, the full module names). The `modules` string joins the same names with `, ` and is deprecated: a module name can itself contain a comma.

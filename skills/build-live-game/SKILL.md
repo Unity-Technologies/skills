@@ -20,8 +20,8 @@ description: Builds and operates a live game backend on Unity Gaming Services. M
 |---|---|
 | **UGS** | Unity Gaming Services: the backend services (Authentication, Cloud Code, Cloud Save, Remote Config, Leaderboards and others). The Package Manager calls them "Unity Services" |
 | **Building Block** | A free Asset Store package with UI, runtime code and cloud resource files for one feature. Its Cloud Code is legacy `.ccmr` |
-| **Cloud Code module** | Server-side C# class library. Authored in the Unity project as a `.ccmu` asset on Unity 6000.5+ |
-| **`.ccmr`** | Legacy module reference file that points at a C# solution built outside Unity |
+| **Cloud Code module** | Server-side C# class library. Authored in the project as a Cloud Code Module (Unity) `.ccmu` asset on Unity 6000.5+ |
+| **`.ccmr`** | Legacy Cloud Code Module Reference pointing at a C# solution built outside Unity |
 | **Script** | Server-side JavaScript endpoint. Legacy: maintain existing ones, don't write new ones |
 | **CloudBehaviour** | Experimental Cloud Code class that generates client bindings, synchronized state and push events |
 | **Protected data** | Cloud Save player data that the player can read but only server code can write |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dependency/unity-cli/1.0.0-beta.14.sh — Unity CLI adapter: how `unity command` replies are framed and how failures read.
-# Picked by the full `unity --version` (every release is 1.0.0-beta.N): the highest file not newer than the installed CLI.
+# Picked by the full `unity --version` (1.0.0-beta.N, then 1.0.N): the highest file not newer than the installed CLI.
 # When a CLI release changes one of these: copy this file to <that version>.sh, fix it there, keep this one.
 
 # The Editor is busy or reloading: the command did not run, so retrying is safe. Since beta.14 the CLI shows the

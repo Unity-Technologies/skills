@@ -75,8 +75,8 @@ unity ugs fetch . -s remote-config -e production
 
 | Resource | Headless path |
 |---|---|
-| `.ccmu` (native C# module) | **Not the UGS CLI** — `unity ugs deploy` skips `.ccmu`. The Editor compiles the module and deploys it: `unity command services.deployment deploy_items --paths Assets/MyModule/MyModule.ccmu`. |
-| `.ccmr` (legacy module) | `unity ugs deploy` skips the `.ccmr` itself — pass the `.sln` it points at: `unity ugs deploy Module~/Module.sln`. The CLI runs `dotnet publish` (needs a .NET SDK on PATH). The Deployment Window deploys the `.ccmr` directly. |
+| `.ccmu` (Cloud Code Module (Unity), a native C# module) | **Not the UGS CLI** — `unity ugs deploy` skips `.ccmu`. The Editor compiles the module and deploys it: `unity command services.deployment deploy_items --paths Assets/MyModule/MyModule.ccmu`. |
+| `.ccmr` (Cloud Code Module Reference, a legacy module) | `unity ugs deploy` skips the `.ccmr` itself — pass the `.sln` it points at: `unity ugs deploy Module~/Module.sln`. The CLI runs `dotnet publish` (needs a .NET SDK on PATH). The Deployment Window deploys the `.ccmr` directly. |
 | `.ccm` (packaged module) | `unity ugs deploy <file>.ccm` |
 | `.rc`, `.ac`, `.lb`, `.js`, `.tr`, `.sched` | `unity ugs deploy <paths>` and `unity ugs fetch <path>`, or the Deployment Window. `--dry-run` first; `--reconcile` deletes remote content not in the deploy. `unity ugs tr new-file <name>` / `unity ugs sched new-file <name>` generate a default trigger / schedule config. |
 | `.ugo` (Game Overrides) | **Not the UGS CLI** — `unity ugs deploy` skips `.ugo`. Deploy with `unity command services.deployment deploy_items --paths Assets/MyOverrides.ugo`. |

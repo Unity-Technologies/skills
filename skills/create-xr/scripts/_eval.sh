@@ -38,10 +38,11 @@ fi
 SKILL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 _PKG_LIST=""   # package list fetched once per script; set it yourself to reuse a list you already have
 dep_var() { printf 'DEPVER_%s' "$(printf '%s' "$1" | tr -c 'A-Za-z0-9' '_')"; }
-ver_sort() {   # stdin: one version per line -> oldest first, numbers compared as numbers (what sort -V does)
+ver_sort() {   # stdin: one version per line -> oldest first; numbers compared as numbers, a release after its pre-releases (1.0.0-beta.14 < 1.0.0)
   awk '{ k = ""; s = $0
          while (match(s, /[0-9]+/)) { k = k substr(s, 1, RSTART - 1) sprintf("%012d", substr(s, RSTART, RLENGTH)); s = substr(s, RSTART + RLENGTH) }
-         print k s "\t" $0 }' | LC_ALL=C sort | cut -f2-
+         k = k s; gsub(/-/, "!", k); if (index($0, "-") == 0) k = k "#"   # "!" < "#" < ".": pre-release < release < longer version
+         print k "\t" $0 }' | LC_ALL=C sort | cut -f2-
 }
 dep_pick() {   # $1 component, $2 installed version, $3 minor|full -> sets _DEP_FILE (oldest file + WARN if all are newer)
   local dir="$SKILL_ROOT/scripts/dependency/$1" key f pick="" first=""
@@ -55,7 +56,7 @@ dep_pick() {   # $1 component, $2 installed version, $3 minor|full -> sets _DEP_
   _DEP_FILE="$dir/$pick.sh"
 }
 
-# Unity CLI: `unity --version`, matched on the full version (every release is 1.0.0-beta.N).
+# Unity CLI: `unity --version`, matched on the full version (1.0.0-beta.N, then 1.0.N).
 if [ -z "${DEPVER_unity_cli:-}" ]; then
   DEPVER_unity_cli=$(unity --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' | head -1); export DEPVER_unity_cli
 fi

@@ -17,8 +17,8 @@ Call `UnityServices.InitializeAsync()` from `com.unity.services.core` and sign i
 | Model | Language | Client Method | Deployed as |
 |---|---|---|---|
 | **Scripts** | JavaScript | `CallEndpointAsync` | `.js` files via Deployment Window |
-| **Legacy modules** | C# (.NET 8, up to .NET 10) | generated bindings, or `CallModuleEndpointAsync` | `.ccmr` references to a .NET solution built outside Unity |
-| **Cloud Code modules** | C# (.NET 8; .NET 10 on Unity 6.7+) | generated bindings only | `.ccmu` assets, authored natively in the Editor |
+| **Legacy modules** | C# (.NET 8, up to .NET 10) | generated bindings, or `CallModuleEndpointAsync` | Cloud Code Module References (`.ccmr`) to a .NET solution built outside Unity |
+| **Cloud Code modules** | C# (.NET 8; .NET 10 on Unity 6.7+) | generated bindings only | Cloud Code Module (Unity) `.ccmu` assets, authored natively in the Editor |
 | **CloudBehaviours** (experimental) | C# (.NET 8; .NET 10 on Unity 6.7+) | generated bindings — `await behaviour.Method(args)` | `.ccmu` assets, authored natively in the Editor |
 
 **Recommendation:** Prefer **C#** over JavaScript scripts for production — type safety, generated client
