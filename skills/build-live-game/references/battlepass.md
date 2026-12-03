@@ -543,7 +543,7 @@ public class BattlePassTester : MonoBehaviour
 > - [ ] `Cloud/CloudSetup.cs` — an `ICloudCodeSetup` calling `config.AddGameApiClient()`
 > - [ ] `Newtonsoft.Json.dll` added to `precompiledReferences` in `Cloud/BattlePassModule.asmdef` — the generated asmdef ships that array empty, and this module's code uses `JsonConvert` (see `references/cloud-code-modules.md`)
 >
-> The deployed module name is the **cloud asmdef's name** (`BattlePassModule`), not the `.ccmu` filename.
+> The deployed module name is the **cloud asmdef's name** (`BattlePassModule`), not the filename of the Cloud Code Module (Unity) `.ccmu` asset.
 >
 > The client calls the module through the generated `BattlePassModuleClient`. The assembly that holds `BattlePassManager` must reference the module's client assembly; the Editor creates it auto-referenced, so the default game assembly already does.
 
@@ -867,7 +867,7 @@ Ensure these packages are listed in `Packages/manifest.json`:
 
 > `com.unity.services.cloudcode` **`3.0.0`** is the native-authoring line, which the `.ccmu` module
 > below requires — see the Requirements section of `references/cloud-code-modules.md`. The `2.10.x` line
-> deploys legacy `.ccmr` modules only; use it when maintaining one, not for new work.
+> deploys legacy Cloud Code Module Reference (`.ccmr`) modules only; use it when maintaining one, not for new work.
 
 
 `com.unity.nuget.newtonsoft-json` is required for `JsonConvert` used in serialization of tier data and progress.

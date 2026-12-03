@@ -7,6 +7,8 @@ Read this when the goal needs cloud-owned state that clients read but cannot wri
 per-player secret state, server-owned timers. For request/response server logic with nothing to
 synchronize, plain Cloud Code modules are generally available and the better default.
 
+Relative Markdown links in this file are resolved from the `references/` folder, so a sibling reference is linked by its file name. Paths written in text, such as `references/cloud-code-modules.md`, resolve to the skill directory.
+
 ## Table of Contents
 
 - [Prerequisites](#prerequisites)
@@ -74,7 +76,7 @@ unity command services.cloudcode create_cloudbehaviour --behaviour-name MatchSta
 ```
 
 Always create the module with these commands, or, when they are missing, with **Assets > Create > Services > Cloud Code Module Script** and then **Cloud Behaviour Script**. Never hand-author the module's `.asmdef` files or its
-`.ccmu`, because the Deployment window lists only modules that have a `.ccmu` asset. A module built from
+Cloud Code Module (Unity) `.ccmu`, because the Deployment window lists only modules that have a `.ccmu` asset. A module built from
 hand-written asmdefs compiles, generates bindings and passes tests, but never appears in the Deployment
 window, and nothing reports why.
 
@@ -792,9 +794,13 @@ public int FramesSinceStart;        // synced for display, not worth persisting
 Only serialized members survive: the runtime may rehydrate the instance between calls, so anything held
 in a plain private field is gone by the next invocation.
 
-Custom serialization with `IStateSerializer` isn't supported on a CloudBehaviour yet, and implementing it
-is error `CCSG157`. Don't suggest it for state migration; use the attributes above and keep saved members
-backward compatible.
+A Cloud Behaviour can implement `IStateSerializer`. The runtime then calls its `OnSerialize` and
+`OnDeserialize` to persist its state instead of using the default serializer, so the member rules above
+don't apply to it, and the two methods aren't exposed as endpoints. If the build reports error `CCSG157`,
+the installed package is older than `3.2.0-exp.1`: update the package or leave `IStateSerializer` out.
+For state migration, use the attributes above and keep saved members backward compatible, or implement
+`IStateSerializer` and own the format, as described under
+[Custom serialization](cloud-code-modules.md#custom-serialization) in the Cloud Code modules reference.
 
 A persisted data type can't hide an inherited member unless both are properties of the same type. The
 server can't save two members with one name, so that pair is error `CCSG156`. Rename one, or add

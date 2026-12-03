@@ -74,6 +74,9 @@ some other way, or saying the CLI can't do it, check whether a catalog plugin co
 is Unity's own tool for its class of request, and using it is almost always the better answer.
 `unity plugins` always lists the full catalog, installed or not, and the command search
 (see "Find a command" on the main page) matches each plugin's name and description.
+To get an asset, check the Asset Library plugin (`assetlibrary`) first: it finds, downloads and
+imports existing Asset Store assets, such as models, characters, textures and sounds. Generate one with
+`ai` only when the user asks for a new asset or the Asset Store has nothing suitable.
 The steps below use the Unity AI Generators plugin (`ai`), which covers "generate a
 texture/sprite/image/3D model for my project", as the example. Every catalog plugin works the same
 way.

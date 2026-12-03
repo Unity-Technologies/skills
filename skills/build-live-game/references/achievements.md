@@ -493,7 +493,7 @@ The `AchievementModule` reads and writes to the **Protected** Cloud Save bucket 
 > - [ ] `Cloud/CloudSetup.cs` — an `ICloudCodeSetup` calling `config.AddGameApiClient()`
 > - [ ] `Newtonsoft.Json.dll` added to `precompiledReferences` in `Cloud/AchievementModule.asmdef` — the generated asmdef ships that array empty, and this module's code uses `JsonConvert` (see `references/cloud-code-modules.md`)
 >
-> The deployed module name is the **cloud asmdef's name** (`AchievementModule`), not the `.ccmu` filename.
+> The deployed module name is the **cloud asmdef's name** (`AchievementModule`), not the filename of the Cloud Code Module (Unity) `.ccmu` asset.
 >
 > The client calls the module through the generated `AchievementModuleClient`. The assembly that holds `AchievementManager` must reference the module's client assembly; the Editor creates it auto-referenced, so the default game assembly already does.
 
@@ -634,7 +634,7 @@ Add these entries to your Unity project's `Packages/manifest.json` dependencies:
 
 > `com.unity.services.cloudcode` **`3.0.0`** is the native-authoring line, which the `.ccmu` module
 > below requires — see the Requirements section of `references/cloud-code-modules.md`. The `2.10.x` line
-> deploys legacy `.ccmr` modules only; use it when maintaining one, not for new work.
+> deploys legacy Cloud Code Module Reference (`.ccmr`) modules only; use it when maintaining one, not for new work.
 
 
 The `com.unity.services.tooling` package is required for `.ac` file deployment. The `com.unity.services.deployment` package provides the Deployment Window. `Newtonsoft.Json` is provided as a transitive dependency and does not need an explicit entry.

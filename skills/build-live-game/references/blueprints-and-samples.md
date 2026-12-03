@@ -12,7 +12,7 @@
 
 ## Choosing a Starting Point
 
-1. For a battle pass, achievements or player accounts, start from this skill's feature blueprint, because the blueprints use `.ccmu` modules and generated client bindings. These need Unity 6000.5+; on an older Editor, put the blueprint's module code in a `.ccmr` module (see the Legacy Modules section of `references/cloud-code-modules.md`) and call it with `CallModuleEndpointAsync`.
+1. For a battle pass, achievements or player accounts, start from this skill's feature blueprint, because the blueprints use modules authored as Cloud Code Module (Unity) `.ccmu` assets and generated client bindings. These need Unity 6000.5+; on an older Editor, put the blueprint's module code in a module referenced by a Cloud Code Module Reference `.ccmr` file (see the Legacy Modules section of `references/cloud-code-modules.md`) and call it with `CallModuleEndpointAsync`.
 2. For UI, player flows and cloud resource files (`.ac`, `.rc`, `.lb`), reuse the matching Building Block or sample project, because those parts are ready to import.
 3. For a feature with neither, follow the service references and the architecture patterns in the skill.
 
@@ -43,7 +43,7 @@ Implementation-ready blueprints in this skill. Each includes data models, client
 
 ## Asset Store Building Blocks
 
-Free Asset Store packages, each a `.unitypackage` with working UI, runtime code, Cloud Code and cloud resource files for one feature. They are also bundled in the `com.unity.starter-kits` package.
+Free Asset Store packages published by Unity, each a `.unitypackage` with working UI, runtime code, Cloud Code and cloud resource files for one feature. They are also bundled in the `com.unity.starter-kits` package.
 
 | Building Block | Type | Key Dependencies | Source |
 |---|---|---|---|

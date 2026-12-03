@@ -33,8 +33,8 @@ Each service package registers its own file types with the Deployment Window. In
 | Service | Package | File Type(s) | Min Version to Deploy the File Type |
 |---|---|---|---|
 | Cloud Code Scripts | `com.unity.services.cloudcode` | `.js` | 2.1.0 |
-| Cloud Code C# Modules (native) | `com.unity.services.cloudcode` | `.ccmu` | 3.0.0 |
-| Cloud Code C# Modules (legacy) | `com.unity.services.cloudcode` | `.ccmr` | 2.5.0 |
+| Cloud Code C# Modules (native) | `com.unity.services.cloudcode` | `.ccmu` (Cloud Code Module (Unity)) | 3.0.0 |
+| Cloud Code C# Modules (legacy) | `com.unity.services.cloudcode` | `.ccmr` (Cloud Code Module Reference) | 2.5.0 |
 | Remote Config | `com.unity.remote-config` | `.rc` | 3.2.0 |
 | Leaderboards | `com.unity.services.leaderboards` | `.lb` | 2.0.0 |
 | Game Server Hosting | `com.unity.services.multiplayer` | `.gsh` | 1.1.0 |

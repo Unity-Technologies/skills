@@ -126,9 +126,9 @@ Ensure the following packages are listed in `Packages/manifest.json`:
     "com.unity.services.cloudcode": "3.0.0"
 ```
 
-> `com.unity.services.cloudcode` **`3.0.0`** is the native-authoring line, which the `.ccmu` module
+> `com.unity.services.cloudcode` **`3.0.0`** is the native-authoring line, which the Cloud Code Module (Unity) `.ccmu`
 > below requires — see the Requirements section of `references/cloud-code-modules.md`. The `2.10.x` line
-> deploys legacy `.ccmr` modules only; use it when maintaining one, not for new work.
+> deploys legacy Cloud Code Module Reference (`.ccmr`) modules only; use it when maintaining one, not for new work.
 
 ---
 

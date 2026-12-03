@@ -16,7 +16,7 @@ Single-pass instanced stereo, foveated rendering, and the Quest URP asset. Requi
 bash "<SKILL_DIR>/scripts/meta-graphics/meta-graphics-setup.sh"
 ```
 
-Runs five steps, each sent to the Editor with `unity command eval`: single-pass instanced stereo → foveated rendering and performance settings → new Quest URP asset and renderer (no SSAO) → Quest URP settings (incl. GPU Resident Drawer off) → Quest URP asset on the `Meta Quest (Build Profile)` quality level (other levels unchanged; they can be shared with PC).
+Runs five steps, each sent to the Editor with `unity command script eval`: single-pass instanced stereo → foveated rendering and performance settings → new Quest URP asset and renderer (no SSAO) → Quest URP settings (incl. GPU Resident Drawer off) → Quest URP asset on the `Meta Quest (Build Profile)` quality level (other levels unchanged; they can be shared with PC).
 
 Ends with `=== Quest graphics setup complete ===`. The script waits for the Editor itself.
 
