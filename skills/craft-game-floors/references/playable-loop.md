@@ -10,11 +10,11 @@
 
 ## The anatomy (five parts of the default loop)
 
-- **Verb** — the one thing the player does (move and collect, aim and shoot, place, dodge). The first loop gets exactly one verb; second verbs and mechanics are content passes after the loop closes.
-- **Goal** — a state the verb moves toward, stated on the HUD from the first frame ("Collect 10", "Reach the gate", "Survive 60s"). A goal the player must infer is a missing goal. [game-shell](game-shell.md) owns the HUD's styling; this floor owns that the goal is on it.
+- **Verb** — the one thing the player does (move and collect, aim and shoot, place, dodge). The first loop gets exactly one verb; second verbs and mechanics are content passes after the loop closes. A verb this session writes follows the phone rule in the skill's main file: an Input System action, a public method, a touch route.
+- **Goal** — a state the verb moves toward, stated on the HUD from the first frame ("Collect 10", "Reach the gate", "Survive 60s"). A goal the player must infer is a missing goal. [game-shell](game-shell.md) owns the HUD's styling, and its "Tap, safe area, one orientation" section is read before the first HUD element; this floor owns that the goal is on it.
 - **Pressure** — the thing that can end the run against the player: a timer, a hazard, lives. Without pressure the goal is a checklist, and the win means nothing.
 - **End states** — win and lose both reachable in normal play, each a *moment* ([game-feel](game-feel.md)'s milestone template), each landing on the end screen ([game-shell](game-shell.md)).
-- **Restart** — one input from either end state into a fresh run. Prefer reloading the scene with [`SceneManager.LoadScene`](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/scenemanagement/scenemanager/loadscene.md) over hand-resetting fields — and name the trap either way: statics, `DontDestroyOnLoad` objects and singletons survive a scene reload, so any run state they hold (score, timers, spawned-object registries) must be reset explicitly or the second run inherits the first run's state.
+- **Restart** — one input from either end state into a fresh run, reachable by a tap or click as well as a key; the same goes for the start input. Prefer reloading the scene with [`SceneManager.LoadScene`](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/scenemanagement/scenemanager/loadscene.md) over hand-resetting fields — and name the trap either way: statics, `DontDestroyOnLoad` objects and singletons survive a scene reload, so any run state they hold (score, timers, spawned-object registries) must be reset explicitly or the second run inherits the first run's state.
 
 ## The driver (one opinion, one example)
 
@@ -42,6 +42,8 @@ public class GameLoop : MonoBehaviour
 
 The shell floor later adds pause to this same owner rather than a second state machine, because two owners drift apart (a menu showing a live run the loop already ended): see [game-shell](game-shell.md).
 
+Keep the start, win and lose transitions public members of that owner, as above: the telemetry floor drives the loop through them when it verifies, and a transition reachable only through private state can't be driven by script.
+
 ## Build discipline
 
 1. Close the loop with placeholder everything — primitive pickups, a cube gate, a number for the timer — before any content or second mechanic, because an open loop makes every later pass unverifiable ("is this fun?" has no answer without a run that ends).
@@ -59,13 +61,15 @@ Via `unity command script eval` in Play mode, drive the loop end to end — a lo
 5. Fire restart. A scene reload brings the owner back in `Ready`, so assert `Ready` and the progress value at its start, then `StartRun()`, assert `Running`, and drive the verb once to prove the second run is live — this is the pass that catches surviving statics.
 6. Force the lose by eval (run the pressure out: timer to zero, lives to zero), assert `Lost` and the end screen active.
 
+7. On a project with the Input System active, confirm the phone rule for what this session wrote, with the on-screen sticks and buttons switched on by eval for the check and restored after. Each action the player needs (movement, the verb, start, restart) has one of its three touch routes: a binding, read from the actions asset; an on-screen control, where the action's `controls` contain that control; or a UI control, proved by invoking it by eval and asserting the same state change as the steps above. Then search the scripts this session wrote for `Keyboard.current`, `Mouse.current`, `Touchscreen.current`, `Gamepad.current` and the legacy `Input` class: none. Input that was in the project at the restore point is named in the report, not failed.
+
 On a user-chosen shape without win or lose, verify the parts that exist instead: drive the verb, assert the visible way to engage (the floor rule's term) responds — a placed object persisting, a counter or reaction updating — and prove the reset restores a fresh state.
 
 Caveat: a timed-out `eval` may still have executed — mutations are not idempotent-safe; put anything long through `run_script`.
 
 ## The boundary (what this floor is not)
 
-The floor is the loop *closing*, never the game's mechanics. A second verb, a double jump, enemy AI, level design, difficulty curves and content are the user's game code — route those asks to the user's own direction (or the matching catalog skill), not this reference. Score submits and saves on the end states belong to [live-floor](live-floor.md); the screens to [game-shell](game-shell.md); the moments to [game-feel](game-feel.md).
+The floor is the loop *closing*, never the game's mechanics. A second verb, a double jump, enemy AI, level design, difficulty curves and content are the user's game code — route those asks to the user's own direction (or the matching catalog skill), not this reference. Score submits and saves on the end states belong to [live-floor](live-floor.md); the screens to [game-shell](game-shell.md); the moments to [game-feel](game-feel.md); the events sent from the transitions to the telemetry floor.
 
 ## Expansion scope
 

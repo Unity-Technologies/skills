@@ -1,6 +1,6 @@
 # Character Motion
 
-> Craft reference for the `craft-game-floors` skill. Relative links in this file resolve to the skill directory. **Load:** when a character glides instead of walks, freezes instead of idles, or was assembled from primitives with no animation source. [art-direction](art-direction.md) owns silhouette and proportion; this reference makes the character *move* like a character. Confirm engine behavior against the linked documentation for the installed version before acting on it.
+> Craft reference for the `craft-game-floors` skill. Relative links in this file resolve to the skill directory. **Load:** before the first movement controller is written (the input note below), and when a character glides instead of walks, freezes instead of idles, or was assembled from primitives with no animation source. [art-direction](art-direction.md) owns silhouette and proportion; this reference makes the character *move* like a character. Confirm engine behavior against the linked documentation for the installed version before acting on it.
 
 ## The opinion
 
@@ -21,6 +21,14 @@ Drive everything from normalized speed (`speed / maxSpeed`) so it scales:
 ## Physics note (paid for live, docs-confirmed)
 
 The [collider interaction rules](https://docs.unity.com/en-us/engine/<VERSION>/manual/physics-section/physics-overview/collision-section/collider-interactions/create-trigger.md) govern when trigger events fire; the trap this floor pays for: a NavMesh-driven character with its CharacterController disabled has **no collider at all**, so pickups' `OnTriggerEnter` silently never fires. Keep a kinematic Rigidbody + trigger SphereCollider on the character root so interaction survives whichever component is steering. NavMesh surfaces, agents, and links themselves are `initialize-ai-navigation`'s job — this note only keeps the character touchable while an agent drives it.
+
+## Input note (before writing the controller)
+
+Movement is usually the first input a game gets, so the phone rule in the skill's main file starts
+here. Read movement from the project's move [action](https://docs.unity3d.com/Packages/com.unity.inputsystem@<VERSION>/manual/Actions.html) and write it to a public move
+vector on the controller from the action's `performed` and `canceled` callbacks: touch then needs
+no rewrite, and a check can drive the character by setting that vector. Its touch route is
+normally one on-screen stick on a control path the move action already binds.
 
 ## Tuning
 

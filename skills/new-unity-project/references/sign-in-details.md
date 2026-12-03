@@ -17,5 +17,5 @@
   serial through `UNITY_LICENSE_SERIAL` and a bare `unity license activate`, so it stays off argv.
 - Declining stops the run before the create only when nothing can license the Editor. A user who
   declines sign-in but has, or activates, a serial or floating license still gets a local project:
-  create with `--no-cloud` and say the cloud link and player accounts are off.
+  create with `--no-cloud` and say the cloud link, player accounts and game telemetry are off.
 
