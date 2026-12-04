@@ -1,7 +1,7 @@
 # Cloud Code Scripts and Modules Reference
 
 Covers **Cloud Code modules**, authored natively in the Editor as Cloud Code Module (Unity) `.ccmu` assets, **legacy modules** (Cloud Code Module Reference `.ccmr`
-files that point at a .NET solution built outside Unity) and JavaScript **scripts**. For CloudBehaviours, see the CloudBehaviours reference.
+files that point at a .NET solution built outside Unity) and JavaScript **scripts**. For Cloud Behaviours, see the Cloud Behaviours reference.
 
 > **On Unity 6000.5+, create new C# modules as `.ccmu`.** They are authored inside the Unity project, compile with it, and
 > generate their client bindings at compile time — no separate solution, no `dotnet publish`. `.ccmr` is
@@ -327,7 +327,7 @@ then resolves to nothing. If the `.asmdef.meta` does not exist yet, Unity has no
 Unity wrote.
 
 Creating the module with `services.cloudcode create_module` writes the file with the right values already in it. Do not write
-a `.ccmu` by hand for a new module; only a repair of an existing module adds one by hand (see the CloudBehaviours reference).
+a `.ccmu` by hand for a new module; only a repair of an existing module adds one by hand (see the Cloud Behaviours reference).
 
 ### Deployed Module Name
 

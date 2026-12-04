@@ -1,4 +1,4 @@
-# CloudBehaviours Reference
+# Cloud Behaviours Reference
 
 Server-authoritative game logic authored as a C# class, with the client bindings — RPCs, synchronized
 state, push events — generated for you. Part of `com.unity.services.cloudcode`, requiring Unity 6000.5+.
@@ -33,15 +33,15 @@ Relative Markdown links in this file are resolved from the `references/` folder,
 | Requirement | Detail |
 | :-- | :-- |
 | `com.unity.services.cloudcode` **`3.1.0-exp.1`**+ | Confirm that `unity command --query create_cloudbehaviour` lists `services.cloudcode create_cloudbehaviour`, or that **Assets > Create > Services > Cloud Behaviour Script** exists |
-| Editor is 6000.5 or newer | every CloudBehaviours assembly is gated on `UNITY_6000_5_OR_NEWER` |
+| Editor is 6000.5 or newer | every Cloud Behaviours assembly is gated on `UNITY_6000_5_OR_NEWER` |
 | Project is linked to a Unity Cloud project | required to deploy, and to authenticate at runtime |
 
 `Scope.MultiplayerSession` additionally needs `com.unity.services.multiplayer` installed. Player-scoped
-behaviours do not. One module can hold CloudBehaviours and native Cloud Code classes side by side.
+behaviours do not. One module can hold Cloud Behaviours and native Cloud Code classes side by side.
 
-If both the command and the menu item are missing, say so and do not write CloudBehaviour code: the installed version
-does not carry CloudBehaviours and no amount of correct code will compile against it. Fall back to a plain
-stateful module unless the user asks for the experimental package.
+If both the command and the menu item are missing, say so and do not write Cloud Behaviour code: the installed version
+does not carry Cloud Behaviours and no amount of correct code will compile against it. Fall back to a plain
+stateful module unless the user asks to install a package version that includes them.
 
 ## Anti-Hallucination Reference
 
@@ -67,6 +67,7 @@ stateful module unless the user asks for the experimental package.
 | `List<T>`, `T[]`, `Dictionary<,>` across the boundary | a custom `IEnumerable<T>` type -- compile-time error |
 | model types carrying only fields and properties | methods or constructors on a model -- not regenerated client-side; a computed or get-only property is error `CCSG131` |
 | behaviour class names unique within a module | two behaviours sharing a simple name across namespaces -- generator error |
+| the exact identifiers in code, commands and searches: the `CloudBehaviour` base class and the namespace `Unity.Services.CloudBehaviours` | spelling an identifier with a space, or searching a project for "Cloud Behaviour" -- identifiers have no spaces. Prose says "Cloud Behaviours", and a user's request may use either spelling for the same feature |
 
 ## Creating the module
 
@@ -81,7 +82,7 @@ hand-written asmdefs compiles, generates bindings and passes tests, but never ap
 window, and nothing reports why.
 
 The first command writes `<ModuleName>.ccmu` at the module root and scaffolds the module's assemblies; the
-second adds the behaviour and the CloudBehaviours assembly references. The module has two assemblies:
+second adds the behaviour and the Cloud Behaviours assembly references. The module has two assemblies:
 
 | Folder | Assembly references | Platform |
 | :-- | :-- | :-- |
@@ -216,7 +217,7 @@ Two traps live in that table:
 | `[StateScope(Scope.MultiplayerSession)]` | per session, shared by all members | `Access.SessionMember` | turn state, shared match state |
 
 `[StateScope]` is **mandatory**. A behaviour without one is `CCSG126`, an error that aborts generation
-for the whole module — there is no stateless or non-scoped CloudBehaviour. (Plain Cloud Code functions
+for the whole module — there is no stateless or non-scoped Cloud Behaviour. (Plain Cloud Code functions
 do default to `Access.Global` when unscoped; behaviours do not work that way.) For stateless
 request/response work, use a plain Cloud Code module instead.
 
@@ -944,7 +945,7 @@ classes/structs, and `List<T>`/arrays/dictionaries of those.
 
 ## Endpoint access control
 
-Every CloudBehaviour endpoint has an access level. Left alone it is derived from the class scope, which
+Every Cloud Behaviour endpoint has an access level. Left alone it is derived from the class scope, which
 is the right answer most of the time:
 
 | Class scope | Resolved access |
@@ -1063,7 +1064,7 @@ deployment or connection problem.
 
 ### Deployment
 
-CloudBehaviour modules deploy as Cloud Code modules, with
+Cloud Behaviour modules deploy as Cloud Code modules, with
 `unity command services.deployment deploy_items --paths <path to .ccmu>`, to the linked UGS project. A module asset is a `.ccmu` file; its inspector offers deployment actions and a
 summary of the last successful deployment. Deployment finds modules only through their `.ccmu`, so a module
 missing from `services.deployment list_items` has no `.ccmu`. Repair it by adding one (see
@@ -1096,11 +1097,11 @@ Work through it in this order, since the later steps are rarer:
 
 ## Generator diagnostics
 
-The generator reports problems as compiler diagnostics with ids of the form `CCSG1xx` (CloudBehaviours;
+The generator reports problems as compiler diagnostics with ids of the form `CCSG1xx` (Cloud Behaviours;
 `CCSG2xx` is native modules, `CCSG3xx` bindings). They surface in the Console and in the IDE like any
 other compiler message, and severities can be adjusted through `.editorconfig`.
 
-**Read them before assuming the generator is broken.** Most CloudBehaviour problems are reported, name
+**Read them before assuming the generator is broken.** Most Cloud Behaviour problems are reported, name
 the offending member, and say what was kept and what was dropped.
 
 **An error that aborts generation takes every generated member with it.** The client partial then has no

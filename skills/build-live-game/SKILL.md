@@ -23,7 +23,7 @@ description: Builds and operates a live game backend on Unity Gaming Services. M
 | **Cloud Code module** | Server-side C# class library. Authored in the project as a Cloud Code Module (Unity) `.ccmu` asset on Unity 6000.5+ |
 | **`.ccmr`** | Legacy Cloud Code Module Reference pointing at a C# solution built outside Unity |
 | **Script** | Server-side JavaScript endpoint. Legacy: maintain existing ones, don't write new ones |
-| **CloudBehaviour** | Experimental Cloud Code class that generates client bindings, synchronized state and push events |
+| **CloudBehaviour** | Cloud Code class that generates client bindings, synchronized state and push events |
 | **Protected data** | Cloud Save player data that the player can read but only server code can write |
 | **Custom data** | Cloud Save game-wide data, not tied to one player, server-written only |
 | **Cloud resource file** | A deployable config file (`.rc`, `.ac`, `.ccmu`, `.ccmr`, `.lb`, `.ugo`) that the Deployment Window pushes to a UGS environment |
@@ -98,12 +98,12 @@ Write new JavaScript scripts only when the user asks for them; maintain existing
 
 - **Full reference:** [references/cloud-code-modules.md](references/cloud-code-modules.md)
 
-**CloudBehaviours** (experimental) generate a module's client bindings — RPCs, synchronized state, push
+**Cloud Behaviours** generate a module's client bindings — RPCs, synchronized state, push
 events — from one C# class. Use them for shared match state, per-player secret state or a server-owned
 timer; otherwise use a plain Cloud Code module. Requires `com.unity.services.cloudcode` `3.1.0-exp.1`+
-and Unity 6000.5+. Check the installed package first: if CloudBehaviours are unavailable, use a plain
-stateful module (`[StateScope]`, see the modules reference) instead of stopping, unless the user asks for
-the experimental package.
+and Unity 6000.5+. Check the installed package first: if Cloud Behaviours are unavailable, use a plain
+stateful module (`[StateScope]`, see the modules reference) instead of stopping, unless the user asks to
+install a package version that includes them.
 
 - **Full reference:** [references/cloud-code-cloudbehaviours.md](references/cloud-code-cloudbehaviours.md)
 
@@ -209,7 +209,7 @@ After writing code for a live game feature, run these checks in order. If one fa
 
 ### Service References
 - **Authentication** — sign-in methods, events, profiles, identity providers, code templates: [references/authentication.md](references/authentication.md)
-- **Cloud Code** — choosing a model: [references/cloud-code.md](references/cloud-code.md); scripts and modules: [references/cloud-code-modules.md](references/cloud-code-modules.md); CloudBehaviours: [references/cloud-code-cloudbehaviours.md](references/cloud-code-cloudbehaviours.md)
+- **Cloud Code** — choosing a model: [references/cloud-code.md](references/cloud-code.md); scripts and modules: [references/cloud-code-modules.md](references/cloud-code-modules.md); Cloud Behaviours: [references/cloud-code-cloudbehaviours.md](references/cloud-code-cloudbehaviours.md)
 - **Cloud Save** — access classes, data operations, files, queries, code templates: [references/cloud-save.md](references/cloud-save.md)
 - **Remote Config** — definitions, `.rc` format, Game Overrides, code templates: [references/remote-config.md](references/remote-config.md)
 - **Tooling** — Access Control (`.ac`) policies, Game Overrides (`.ugo`), URN reference: [references/tooling.md](references/tooling.md)
