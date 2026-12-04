@@ -1,12 +1,12 @@
 # Cloud Code Scripts and Modules Reference
 
 Covers **Cloud Code modules**, authored natively in the Editor as Cloud Code Module (Unity) `.ccmu` assets, **legacy modules** (Cloud Code Module Reference `.ccmr`
-files that point at a .NET solution built outside Unity) and JavaScript **scripts**. For CloudBehaviours, see the CloudBehaviours reference.
+files that point at a .NET solution built outside Unity) and JavaScript **scripts**. For Cloud Behaviours, see the Cloud Behaviours reference.
 
-> **On Unity 6000.5+, create new C# modules as `.ccmu`.** They are authored inside the Unity project, compile with it, and
+> **On Unity 6000.7+, create new C# modules as `.ccmu`.** They are authored inside the Unity project, compile with it, and
 > generate their client bindings at compile time — no separate solution, no `dotnet publish`. `.ccmr` is
-> legacy: on 6000.5+ maintain the ones a project already has and do not create new ones; on an older
-> Editor, new modules use `.ccmr`. On 6000.5+, if you are about to write a
+> legacy: on 6000.7+ maintain the ones a project already has and do not create new ones; on an older
+> Editor, new modules use `.ccmr`. On 6000.7+, if you are about to write a
 > `.sln`, a `.csproj` or a `FolderProfile.pubxml`, you are on the wrong path — see
 > [Creating a Cloud Code Module](#creating-a-cloud-code-module-ccmu) instead.
 
@@ -204,7 +204,7 @@ compile time. There is no solution to build, nothing to publish, and no NuGet re
 
 ### Requirements
 
-- Unity **6000.5** or newer.
+- Unity **6000.7** or newer.
 - `com.unity.services.cloudcode` **3.0.0** or newer.
 - **Api Compatibility Level set to `.NET Standard 2.1`**, because any other level makes the module
   compile fine and then fail to deploy with "Unsupported API Compatibility Level". The API names this
@@ -327,7 +327,7 @@ then resolves to nothing. If the `.asmdef.meta` does not exist yet, Unity has no
 Unity wrote.
 
 Creating the module with `services.cloudcode create_module` writes the file with the right values already in it. Do not write
-a `.ccmu` by hand for a new module; only a repair of an existing module adds one by hand (see the CloudBehaviours reference).
+a `.ccmu` by hand for a new module; only a repair of an existing module adds one by hand (see the Cloud Behaviours reference).
 
 ### Deployed Module Name
 
@@ -360,7 +360,7 @@ source generator reference is what emits the client bindings.
     "overrideReferences": true,
     "precompiledReferences": [],
     "autoReferenced": false,
-    "defineConstraints": [ "UNITY_6000_5_OR_NEWER" ],
+    "defineConstraints": [ "UNITY_6000_7_OR_NEWER" ],
     "versionDefines": [],
     "noEngineReferences": true
 }
@@ -874,7 +874,7 @@ supported.
 
 ## Legacy Modules (`.ccmr`) - Maintenance Only
 
-**On Unity 6000.5+, do not create new `.ccmr` modules**; see
+**On Unity 6000.7+, do not create new `.ccmr` modules**; see
 [Creating a Cloud Code Module](#creating-a-cloud-code-module-ccmu) instead. This section covers reading,
 fixing and redeploying the `.ccmr` modules a project already has, and creating a new one on an older Editor,
 which cannot author `.ccmu`.
