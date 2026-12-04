@@ -12,7 +12,7 @@
 
 ## Choosing a Starting Point
 
-1. For a battle pass, achievements or player accounts, start from this skill's feature blueprint, because the blueprints use modules authored as Cloud Code Module (Unity) `.ccmu` assets and generated client bindings. These need Unity 6000.5+; on an older Editor, put the blueprint's module code in a module referenced by a Cloud Code Module Reference `.ccmr` file (see the Legacy Modules section of `references/cloud-code-modules.md`) and call it with `CallModuleEndpointAsync`.
+1. For a battle pass, achievements or player accounts, start from this skill's feature blueprint, because the blueprints use modules authored as Cloud Code Module (Unity) `.ccmu` assets and generated client bindings. These need Unity 6000.7+; on an older Editor, put the blueprint's module code in a module referenced by a Cloud Code Module Reference `.ccmr` file (see the Legacy Modules section of `references/cloud-code-modules.md`) and call it with `CallModuleEndpointAsync`.
 2. For UI, player flows and cloud resource files (`.ac`, `.rc`, `.lb`), reuse the matching Building Block or sample project, because those parts are ready to import.
 3. For a feature with neither, follow the service references and the architecture patterns in the skill.
 
@@ -22,8 +22,8 @@
 
 The Building Blocks and sample projects predate native module authoring. Their Cloud Code is legacy `.ccmr` modules (a `.sln` and `.csproj` built outside Unity) or JavaScript scripts.
 
-- On Unity 6000.5+, do not copy their solution scaffolding, `.ccmr` files or raw `CallModuleEndpointAsync` calls into new work. On an older Editor, which cannot author `.ccmu`, `.ccmr` is the supported path.
-- On Unity 6000.5+, to reuse a block's server logic, move each `[CloudCodeFunction]` class into a new `.ccmu` module and call it through the module's generated client. The Creating a Cloud Code Module and Migrating a `.ccmr` to `.ccmu` sections of `references/cloud-code-modules.md` cover both steps.
+- On Unity 6000.7+, do not copy their solution scaffolding, `.ccmr` files or raw `CallModuleEndpointAsync` calls into new work. On an older Editor, which cannot author `.ccmu`, `.ccmr` is the supported path.
+- On Unity 6000.7+, to reuse a block's server logic, move each `[CloudCodeFunction]` class into a new `.ccmu` module and call it through the module's generated client. The Creating a Cloud Code Module and Migrating a `.ccmr` to `.ccmu` sections of `references/cloud-code-modules.md` cover both steps.
 - An imported block's `.ccmr` still deploys and runs. Maintain it as legacy until you port it, rather than rewriting it unasked.
 - Read an imported block's Cloud Code before you deploy it, because it runs on the user's backend, and name every Building Block or sample you imported in the final report.
 
