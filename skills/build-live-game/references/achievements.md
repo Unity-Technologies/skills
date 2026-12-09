@@ -512,7 +512,7 @@ namespace AchievementModule.Cloud
 {
     // Each public method decorated with [CloudCodeFunction] becomes a callable endpoint.
     // Injected services are method parameters marked [CloudCodeService]. Without the attribute a
-    // parameter leaks into the generated client binding as an argument the caller must supply.
+    // parameter leaks into the generated client code as an argument the caller must supply.
     public class AchievementModule
     {
         const string AchievementsKey = "achievements";
