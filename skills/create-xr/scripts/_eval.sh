@@ -16,7 +16,7 @@ export PATH="$PATH:${UNITY_BIN:-$HOME/AppData/Local/Unity/bin}"
 
 # Keep the scripts Bash 3.2 compatible (the version macOS ships): no associative arrays, no sort -V (use ver_sort).
 
-# The parsers below read the CLI's default reply format; a user's UNITY_FORMAT would change it. Calls that need JSON ask for it.
+# The parsers read one reply format; a user's UNITY_FORMAT would change it. The CLI adapter (below) sets the one it reads.
 unset UNITY_FORMAT
 
 # Every `unity command` must reach the same project. The CLI resolves it per call from UNITY_PROJECT_PATH or the current
@@ -140,11 +140,11 @@ require_cmds() {
 
 # ---------------------------------------------------------------- eval
 eval_result() {
-  local code out row ok json tries=0
+  local code out rc tries=0
   # Drop full-line // comments, join lines (code is sent as a single argument).
   code=$(printf '%s\n' "$1" | sed -e 's#^[[:space:]]*//.*$##' | tr '\r\n' '  ')
   while :; do
-    out=$(unity command $CMD_EVAL --timeout 120 --code "$code" 2>&1)
+    out=$(unity command $CMD_EVAL --timeout 120 --code "$code" 2>&1); rc=$?
     # Editor busy or reloading: the command was not executed, so retrying is safe.
     if cli_is_busy "$out"; then
       tries=$((tries + 1))
@@ -156,11 +156,17 @@ eval_result() {
     echo "EVAL_NOT_FINISHED: $(printf '%s' "$out" | tail -2 | tr '\n' ' ')"
     return
   fi
-  row=$(cli_row "$out" "$CMD_EVAL")
-  ok=${row%%$'\t'*}
-  json=${row#*$'\t'}
+  eval_reply "$out" "$rc"
+}
+
+eval_reply() {   # $1 eval reply, $2 its exit code -> the return value, or EVAL_FAILED: + details
+  local row ok json
+  row=$(cli_row "$1" "$CMD_EVAL")
+  if [ -n "$row" ]; then ok=${row%%$'\t'*}; json=${row#*$'\t'}
+  elif [ "$2" -eq 0 ]; then ok=true; json=$1   # JSON reply: no row, the reply is the return value
+  else ok=false; fi
   if [ "$ok" != "true" ] || ! pl_success "$json"; then
-    echo "EVAL_FAILED: $(printf '%s' "$out" | tail -3 | tr '\n' ' ' | cut -c1-600)"
+    echo "EVAL_FAILED: $(printf '%s' "$1" | tail -3 | tr '\n' ' ' | cut -c1-600)"
     return
   fi
   pl_result "$json"
@@ -196,7 +202,7 @@ editor_state() {   # needs require_cmds EDITOR_STATUS first (wait_ready and run_
 }
 
 wait_ready() {
-  local t="${1:-300}" s=0 st rc row
+  local t="${1:-300}" s=0 st rc out
   require_cmds EVAL EDITOR_STATUS; rc=$?; [ "$rc" -eq 0 ] || return "$rc"
   while :; do
     st=$(editor_state)
@@ -204,8 +210,8 @@ wait_ready() {
       ready) return 0 ;;
       blocked:*) dialog_message "wait" "${st#blocked:}"; return 3 ;;
       unknown)  # fallback probe for Pipeline versions without a status command
-        row=$(cli_row "$(unity command $CMD_EVAL --code 'return "ready";' 2>/dev/null)" "$CMD_EVAL")
-        [ "$(pl_result "${row#*$'\t'}")" = ready ] && return 0 ;;
+        out=$(unity command $CMD_EVAL --code 'return "ready";' 2>/dev/null); rc=$?
+        [ "$(eval_reply "$out" "$rc")" = ready ] && return 0 ;;
     esac
     sleep 5; s=$((s + 5))
     if [ "$s" -ge "$t" ]; then echo "FAILED [wait]: Editor not ready after ${t}s (state: $st)"; return 2; fi

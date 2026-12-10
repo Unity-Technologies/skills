@@ -24,13 +24,16 @@ ARG_INCLUDE_INDIRECT="--include-indirect"
 ARG_SHOW_ALL="--show-all"
 
 # ---- result fields (results are compact JSON: "key":value, no spaces)
-# 1.0: results no longer carry "success" (a failure is an "Error:" reply with a non-zero exit), and eval's Result
-# column is the return value itself, not a {"success":...,"result":...} object.
+# 1.0: results no longer carry "success" (a failure is an "error:" reply with a non-zero exit), and eval's reply is
+# the return value itself as a JSON value ("text", 42), not a {"success":...,"result":...} object.
 pl_success()  { [ -n "$1" ] || return 1
                 printf '%s' "$1" | grep -q '"success":false' && return 1
                 printf '%s' "$1" | grep -qE "\"success\":true|$(printf '\t')true$(printf '\t')" && return 0
                 ! printf '%s' "$1" | grep -q '^Error:'; }
-pl_result()   { printf '%s\n' "$1"; }   # eval's return value
+pl_result()   { case "$1" in   # eval's return value; a JSON string loses its quotes and escapes
+                  \"*\") printf '%s\n' "$1" | sed -e 's/^"//' -e 's/"$//' -e 's/\\"/"/g' -e 's/\\\\/\\/g' ;;
+                  *) printf '%s\n' "$1" ;;
+                esac; }
 pl_message()  { printf '%s' "$1" | grep -o '"message":"[^"]*"' | head -1; }
 pl_field()    { printf '%s' "$1" | grep -o "\"$2\":[^,}]*" | head -1 | sed -e 's/^[^:]*://' -e 's/"//g'; }   # $1 object, $2 key
 pl_objects()  { printf '%s' "$1" | grep -o '{[^{}]*}'; }               # flat objects of a listing, one per line
