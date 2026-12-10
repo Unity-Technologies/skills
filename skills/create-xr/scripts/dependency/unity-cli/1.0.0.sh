@@ -12,7 +12,15 @@ cli_is_busy()    { printf '%s' "$1" | grep -qiE "$CLI_BUSY_PATTERN"; }
 # Editor's status, which names the dialog (exit 3), or says the step may still be applying (exit 2).
 cli_not_finished() { printf '%s' "$1" | grep -qiE 'timed out|editor\.dialog (answer|dismiss|list)'; }
 
-# Default (TSV) reply: a header row, then <command> TAB <true|false> TAB <result json> TAB <params>.
+# Since 1.0.0 the default reply is a table or a bare value. The parsers read JSON: one compact object per line for a
+# listing, eval's return value as a JSON value. A JSON reply has no row; eval_result then reads the whole reply.
+export UNITY_FORMAT=json
+
+# Pipeline version pipeline_check.sh --switch falls back to, and how to install it. This CLI needs Pipeline 1.0+.
+CLI_PIPELINE_FALLBACK=1.0.1
+cli_pipeline_install() { unity pipeline install --project-path "$1" --version "$2"; }   # $1 project, $2 version
+
+# TSV reply (older CLIs): a header row, then <command> TAB <true|false> TAB <result json> TAB <params>.
 # Since 1.0.0 the row is labelled with the full command name ("script eval"), not its first word, even when the
 # command was sent by its old flat name ("eval", used by Pipeline packages before 0.9). Match the full name, its first
 # word or its last word.
