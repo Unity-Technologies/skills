@@ -14,7 +14,7 @@ Read-only reads that compare the last successful revision (`<good>`) with the fi
 1. The revisions after `<good>` up to `<bad>`, with their messages, up to 50.
 2. The files they changed, up to 40. `<path>` below is a file's path as this list prints it. It can be relative to the repository's root, which can sit above the project's directory, so read each file from there. For a renamed file, compare its old path with its new one.
 3. The diff of each suspect file between `<good>` and `<bad>`, up to 200 lines.
-4. Whether a file exists at `<rev>`, and whether it's ignored or was never added, because either keeps it out of the build. `<file>` is a path relative to the project's directory, such as `Assets/Scripts/Player.cs`. To find the file that defines a missing type, search the project's directory first, for example `grep -rlE --include='*.cs' '(class|struct|interface|enum) <Name>\b' Assets Packages | head -n 20`, then check each file it finds.
+4. Whether a file exists at `<rev>`, and whether it's ignored or was never added, because either keeps it out of the build. `<file>` is a path relative to the project's directory, such as `Assets/Scripts/Player.cs`. To find the file that defines a missing type, first search the `.cs` files under `Assets` and `Packages` for its `class`, `struct`, `interface` or `enum` declaration, then check each file it finds, up to 20.
    - Check the checkout has `<rev>` first, because a missing revision fails the same way as a missing file.
    - A file whose content is only a pointer to large file storage needs its content on that storage's server, or the build gets the pointer.
 
@@ -23,17 +23,17 @@ Read-only reads that compare the last successful revision (`<good>`) with the fi
 A `.plastic` folder in the project's directory or a folder above it means Unity Version Control, and `lastBuiltRevision` is a changeset number.
 
 - Never pass a path to `cm diff`, because with one it opens the Diff window instead of printing. Compare a file's two versions with `cm cat` instead.
-- Cap every `cm` command's output with `head -c`, never `head -n`. When the sign-in has expired, `cm` asks "Select your system" and, with no one to answer, repeats it forever on one line, which `head -n` lets through.
-- `cm` keeps running after `head` stops reading, so run each `cm` command in the background, where you can stop it. If one prints that question, or runs for more than a minute, stop it. Then ask the user to sign in by running `cm repo list <server>` in their own terminal, with the server the question names. Signing in is the user's action.
+- Cap every `cm` command's output by bytes, never by lines: 6000 for `cm find`, 4000 for `cm diff` and 1000 for the others. When the sign-in has expired, `cm` asks "Select your system" and, with no one to answer, repeats it forever on one line, which a line cap lets through.
+- `cm` keeps running after the cap stops reading, so run each `cm` command in the background, where you can stop it. If one prints that question, or runs for more than a minute, stop it. Then ask the user to sign in by running `cm repo list <server>` in their own terminal, with the server the question names. Signing in is the user's action.
 - `--repositorypaths` makes `cm diff` print repository paths, such as `/Assets/A.cs`. `cm cat` reads them only with the `serverpath:` prefix.
+- Compare the two `cm cat` files of a suspect file with each other, up to 200 lines of differences.
 - For a file `cm diff` marks `A` (added) or `D` (deleted), the `cm cat` of the side without it fails with "The specified revision was not found". That's expected: the file is new or gone. For the same reason, the last command below fails if `<file>` isn't in the project at `<rev>`.
 
 ```sh
-cm wi . | head -c 1000
-cm find changeset "where changesetid > <good> and changesetid <= <bad> and branch = '<scmBranch>'" --format="{changesetid} {comment}" --nototal | head -c 6000
-cm diff cs:<good> cs:<bad> --repositorypaths | head -c 4000
-cm cat "serverpath:<path>#cs:<good>" --file="<temp-dir>/good" | head -c 1000
-cm cat "serverpath:<path>#cs:<bad>" --file="<temp-dir>/bad" | head -c 1000
-diff "<temp-dir>/good" "<temp-dir>/bad" | head -n 200
-cm cat "<file>#cs:<rev>" --file="<temp-dir>/exists" | head -c 1000
+cm wi .
+cm find changeset "where changesetid > <good> and changesetid <= <bad> and branch = '<scmBranch>'" --format="{changesetid} {comment}" --nototal
+cm diff cs:<good> cs:<bad> --repositorypaths
+cm cat "serverpath:<path>#cs:<good>" --file="<temp-dir>/good"
+cm cat "serverpath:<path>#cs:<bad>" --file="<temp-dir>/bad"
+cm cat "<file>#cs:<rev>" --file="<temp-dir>/exists"
 ```

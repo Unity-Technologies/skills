@@ -12,6 +12,10 @@ cli_is_busy()    { printf '%s' "$1" | grep -qiE "$CLI_BUSY_PATTERN"; }
 # Editor's status, which names the dialog (exit 3), or says the step may still be applying (exit 2).
 cli_not_finished() { printf '%s' "$1" | grep -qiE 'timed out|editor\.dialog (answer|dismiss|list)'; }
 
+# Pipeline version pipeline_check.sh --switch falls back to, and how to install it.
+CLI_PIPELINE_FALLBACK=0.10.0-exp.1
+cli_pipeline_install() { unity pipeline install --project-path "$1" --package-version "$2"; }   # $1 project, $2 version
+
 # Default (TSV) reply: a header row, then <command> TAB <true|false> TAB <result json> TAB <params>.
 cli_row() {   # $1 reply, $2 command name -> "<true|false><TAB><result json>"
   printf '%s\n' "$1" | awk -F'\t' -v c="${2%% *}" '$1==c{print $2"\t"$3; exit}'   # row label = first word ("script" for "script eval")
