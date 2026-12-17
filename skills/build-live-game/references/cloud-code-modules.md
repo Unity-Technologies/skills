@@ -24,6 +24,7 @@ files that point at a .NET solution built outside Unity) and JavaScript **script
 - [Triggers](#triggers)
 - [Creating a Cloud Code Module (.ccmu)](#creating-a-cloud-code-module-ccmu)
   - [Injected Services](#injected-services-cloudcodeservice)
+  - [Logging](#logging)
   - [Registering Services](#registering-services-cloudcloudsetupcs)
 - [Module State and Persistence](#module-state-and-persistence)
   - [Evolving a persisted class](#evolving-a-persisted-class)
@@ -48,6 +49,7 @@ files that point at a .NET solution built outside Unity) and JavaScript **script
 | A `.ccmu` module's name is its **cloud asmdef** `name` | The `.ccmu` filename -- it is only a fallback |
 | `.ccmu` client code is generated at **compile time** from `[CloudModuleClient]` | Clicking **Generate Bindings** -- that is the `.ccmr` flow |
 | `[CloudCodeService]` on an injected parameter of a `.ccmu` endpoint | A bare one -- the server still injects it, but it leaks into the generated client code |
+| Log with a constructor-injected `ILogger<T>`, cloud asmdef as generated | `Console.WriteLine` -- it never reaches the Cloud Code logs; adding a logging DLL to `precompiledReferences` -- none is needed |
 | `config.AddGameApiClient()` in `ICloudCodeSetup` | `config.Dependencies.AddSingleton(GameApiClient.Create())` -- `Create()` is `[Obsolete]` |
 | The generated client for a `.ccmu` module; `CallModuleEndpointAsync("Module", "Function", args)` for a legacy `.ccmr` module | `CallModuleEndpointAsync` on a `.ccmu` module, or `CallEndpointAsync` for modules |
 | `CallEndpointAsync("scriptName", args)` | `CallEndpointAsync` for modules -- scripts only |
@@ -498,7 +500,8 @@ parameters.
 generated client as an argument the caller has to supply, and is sent in the request payload. That is
 almost never what you want for a service — `IExecutionContext` in particular is a server-side interface
 the client cannot construct, so the generated client is unusable. No diagnostic fires; an unexplained
-error inside a generated `.g.cs` is the signal.
+error inside a generated `.g.cs` is the signal, which for `IExecutionContext` is the `CS0234` in
+[Error Messages](#error-messages).
 
 **`IExecutionContext` must be a `[CloudCodeService]` method parameter** — a constructor asking for it
 fails. Other services are fine in the constructor, and that is the tidier form when every endpoint uses
@@ -517,6 +520,51 @@ The runtime provides these without any registration:
 Anything else — `IGameApiClient` above all — must be registered in `CloudSetup.cs` (below) before it can be
 injected. Private helper methods are ordinary C# and need no attribute; only `[CloudCodeFunction]`
 endpoints do.
+
+### Logging
+
+Log through a constructor-injected `ILogger<T>`. `using Microsoft.Extensions.Logging;` compiles in the cloud
+assembly exactly as generated: do not edit the asmdef, and do not look for a logging DLL in the package to
+add to `precompiledReferences`, because the Editor passes it to every compile and the Cloud Code runtime
+supplies it when the module runs. Never use `Console.WriteLine` or any other `Console` call: that output
+never reaches the project's Cloud Code logs (`unity ugs observability logs list`, see
+`references/ugs-cli.md`), so only logger output
+can be read later.
+
+A log record carries only the project and environment ids beside the message, with no player id and no
+function name, so put whatever identifies the call in the message template:
+
+```csharp
+using System;
+using Microsoft.Extensions.Logging;
+using Unity.Services.CloudCode.Core;
+
+public class Rewards
+{
+    readonly ILogger<Rewards> _logger;
+    public Rewards(ILogger<Rewards> logger) => _logger = logger;
+
+    [CloudCodeFunction(nameof(Claim))]
+    public string Claim([CloudCodeService] IExecutionContext context, string rewardId)
+    {
+        if (string.IsNullOrEmpty(rewardId))
+        {
+            _logger.LogWarning("claim-refused function={Function} player={PlayerId} reward={RewardId}",
+                nameof(Claim), context.PlayerId, rewardId);
+            throw new ArgumentException("rewardId is required");
+        }
+        return rewardId;
+    }
+}
+```
+
+The record's body renders string placeholder values in quotes, as in `function="Claim" player="<id>"`, so
+search the logs for that form.
+
+The player id comes from `IExecutionContext`, so the parameter needs `[CloudCodeService]`. Without it the
+generated client fails to compile with `CS0234: The type or namespace name 'Core' does not exist in the
+namespace 'Unity.Services.CloudCode'`. That reads like a missing assembly reference, but the fix is the
+attribute, not an asmdef edit.
 
 ### Registering Services (`Cloud/CloudSetup.cs`)
 
@@ -1338,6 +1386,7 @@ have it.
 | Error string | Cause | Fix |
 | :-- | :-- | :-- |
 | `Unsupported API Compatibility Level` | The project's Api Compatibility Level is not `.NET Standard 2.1` | Set it with `unity command settings.player set` (see [Requirements](#requirements)), then redeploy the `.ccmu` |
+| `CS0234: The type or namespace name 'Core' does not exist in the namespace 'Unity.Services.CloudCode'`, in a generated client file | An endpoint takes `IExecutionContext` without `[CloudCodeService]`, so the generator copied it into the client | Mark the parameter `[CloudCodeService]` (see [Logging](#logging)); do not edit the asmdef |
 | `Invalid constructor: type X must have exactly one public constructor` | The module class has no public constructor or several | Keep exactly one public constructor |
 | `Function's ... class in module ... requires a scope and must be called with a scope` | A `[StateScope]` function was called without a scope, or with the wrong one | Pass a `CloudCodeScope` that matches the class's `[StateScope]`, or use the generated client |
 | `This Cloud Code module's server Assembly Definition (.asmdef) is missing or misconfigured...` | The cloud asmdef is not Editor-only, has engine references, is auto-referenced, or lacks the Core and Apis references | Fix the asmdef, then create the script again |
