@@ -92,9 +92,9 @@ Both netcode packages add their own `unity command` groups. Use them instead of 
 |---|---|---|
 | Setup problems, before Play mode | `netcode audit` | `netcode.gameobjects audit` |
 | Start a role without a session | No command: turn the automatic bootstrap off (`netcode.config set --field enable_client_server_bootstrap --value DisableAutomaticBootstrap`), then `script eval` `Netcode.StartAsHost` on the main Editor and `Netcode.Connect` on each clone. Play Mode Type (`netcode.playmode get_settings`) is shared by the main Editor and its clones, so it can't give them different roles | `netcode.gameobjects.session start --mode Host` (main Editor) or `--mode Client` (clone) |
-| Wait until clients are connected | `netcode.session wait_ready --min_clients <n>` | `netcode.gameobjects.session wait_ready` |
+| Wait until clients are connected | `netcode.session wait_ready --min-clients <n>` | `netcode.gameobjects.session wait_ready --min-clients <n>` |
 | Connection state and RTT | `netcode get_connection_state` | `netcode.gameobjects status`, `list_clients` |
-| Replicated state on this instance | `netcode.ghost list`, then `netcode.ghost get --ghost_id <id>` (shows `GhostField` values) | `netcode.gameobjects list_objects`, then `get_object` (ownership and behaviours only; read `NetworkVariable` values with `script eval`) |
+| Replicated state on this instance | `netcode.ghost list`, then `netcode.ghost get --ghost-id <id>` (shows `GhostField` values) | `netcode.gameobjects list_objects`, then `get_object` (ownership and behaviours only; read `NetworkVariable` values with `script eval`) |
 | Disconnect and rejoin | `netcode.session disconnect`, `reconnect`, `kick` | `netcode.gameobjects.session kick`, `reconnect` |
 | Prediction cost and mispredictions | `netcode.profiler get_rollback_metrics` on a client | Not applicable (no prediction) |
 | Connect and driver log lines | `netcode.debug set_log_level` to Debug, then `console get` | `netcode.gameobjects.config set --field log_level` |
@@ -198,12 +198,12 @@ unity command script eval --code "MyGame.NetTestHooks.StartHost(); return true;"
 unity command job wait --condition '{"member":"MyGame.NetTestHooks.HasJoinCode","op":"equals","value":true}' --timeout 60
 unity command script eval --code "return MyGame.NetTestHooks.JoinCode;"              # read the join code
 unity command --instance <clone> script eval --code "MyGame.NetTestHooks.Join(\"<code>\"); return true;"   # clone joins
-unity command netcode.session wait_ready --min_clients 1        #    host waits for the client (NGO: netcode.gameobjects.session wait_ready)
+unity command netcode.session wait_ready --min-clients 1        #    host waits for the client (NGO: netcode.gameobjects.session wait_ready --min-clients 1)
 unity command --instance <clone> netcode get_connection_state   # the clone's connection, endpoints and RTT (NGO: netcode.gameobjects status on the clone, list_clients on the host)
 unity command --instance <clone> console get    #    check the client's console for errors
 unity command netcode.ghost list                                #    find the ghost id on the host (NGO: netcode.gameobjects list_objects)
-unity command netcode.ghost get --ghost_id <id>                 #    the host's replicated fields
-unity command --instance <clone> netcode.ghost get --ghost_id <id>   # the same ghost on the clone; compare
+unity command netcode.ghost get --ghost-id <id>                 #    the host's replicated fields
+unity command --instance <clone> netcode.ghost get --ghost-id <id>   # the same ghost on the clone; compare
 unity command editor.playmode stop_scenario                    # 7. stop; mutating the roster again needs Idle, so stop first
 ```
 

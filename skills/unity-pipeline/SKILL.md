@@ -1,262 +1,242 @@
 ---
 name: unity-pipeline
-description: Controls a Unity Editor or dev Player through the com.unity.pipeline package to compile, run tests, evaluate C#, method-reload code, enter Play Mode and capture screenshots. Make sure to use this skill when the user asks to drive, test, debug or inspect a running Unity Editor or Player from the command line.
+description: Drives a running Unity Editor or dev Player to compile, run tests, run C#, method-reload code, enter Play Mode and capture screenshots. Use when asked to drive, test, debug or inspect a live Editor or Player.
 ---
 
 # Unity Pipeline (agent control)
 
-Invoke commands with `unity command <group> <name> [args]`. `unity command` lists the command
-groups, `unity command <group>` one group's commands, and `--query <term>` filters by name,
-description or tag. Two servers exist: **Editor** (`7800-7849`, auto-starts with the editor) and
-**Runtime** (`7900-7949`, only in a dev Player build).
-
-## Targeting the Editor
-
-**Always pass `--project-path <project>`, or run `unity` from inside the project folder.** A
-project folder holds exactly one Editor, so this is unambiguous, needs no other flag, and reads the
-Editor's port and token straight from the project, with no process scan. An MPPM clone is its own
-project: `--project-path <mainProject>/Library/VP/<vpId>`.
-
-Don't use `--port`, `--pid` or `--instance` unless the user asks for them. Without
-`--project-path` they search every running Editor: on Unity 6 (6000.x) that is a scan of every
-process, a second or more on each call; only Unity 7 Editors answer it without a scan. The CLI
-warns on stderr when a call had to scan.
+Invoke commands with `unity command <group> <name> [args]` (`unity cmd` is the same). Two servers
+exist: **Editor** (`7800-7849`, starts with the Editor) and **Runtime** (`7900-7949`, only in a dev
+Player build; add `--runtime <process name>`). `console write`, `runtime set_time_scale` and
+`runtime status` exist only on the Runtime server: they fail against an Editor.
 
 ## Before you start
 
-- If the package is not installed, install it first ([1. Install & verify](#1-install--verify)).
-- Before any other workflow or diagnosis, open and read the [Topic map](#topic-map) pages for your
-  task, and name the files you read. Your training knowledge about Unity and this package may be
-  out of date, incorrect, or for the wrong version.
-- Read only `.md` files in the installed package's `Documentation~` folder, or the live pages for
-  its version, as the [Topic map](#topic-map) describes.
-- Create a restore point you can roll back to if your changes fail, such as a git commit or stash.
-- Do only what's asked. Don't change unrelated assets or files. Avoid long explanations.
-- Never leave verification code in the user's script. Never build logging or detection they didn't
-  ask for.
+1. Create a restore point you can roll back to if your changes fail. Version control is one only
+   when the files you will change have no uncommitted edits, because reverting them to the last
+   commit would also discard the user's own work. Otherwise copy those files aside first, outside
+   `Assets/` (such as `AgentBackup/`), so the copies trigger no import. Don't commit the user's work
+   yourself: what goes into their history is theirs to decide.
+2. Read the project's Editor version in `ProjectSettings/ProjectVersion.txt`. Some commands need a
+   minimum version (section 2), so pick the steps that match it.
+3. If `Packages/manifest.json` doesn't list `com.unity.pipeline`, add it with
+   `unity pipeline install` (section 1). Its documentation comes with it.
+4. Read the [Topic map](#topic-map) pages for the task, and read them again if a step fails: your
+   training knowledge about Unity might be out of date, incorrect, or for the wrong Unity version.
+   Name the pages you read in your final report.
+5. Do only what's asked. Don't change unrelated assets or files. Avoid long explanations: the user
+   has to review everything you leave behind.
+6. Never leave verification code in the user's script. Never build logging or detection they didn't
+   ask for.
 
-## 1. Install & verify
+## 1. Connect to the Editor
+
+**Always pass `--project-path <project>`, set `UNITY_PROJECT_PATH`, or run `unity` from inside the
+project folder.** A project folder holds exactly one Editor, so this is unambiguous and reads the
+Editor's port and token straight from the project. Without it every call searches the running
+Editors, which costs a second or more each time. Don't use `--port`, `--pid` or `--instance` unless
+the user asks for them.
+
+**Before the first call to an Editor, run `unity pipeline editors --json`** and find the entry
+whose `projectPath` is the project. If `safeMode.detected` is `true`, the Editor is in Safe Mode
+(it opened with compile errors) and its server doesn't answer: stop and tell the user, who must
+fix the errors or leave Safe Mode in the Editor. Calls to it fail with "Pipeline server isn't
+reachable" and don't mention Safe Mode, so retrying won't help. `safeMode` is `null` when the
+Editor is not in Safe Mode.
 
 ```bash
-unity pipeline install            # install into current project (or --project-path)
-unity pipeline editors            # list Editor instances and their Pipeline status
-unity status --until-ready        # wait until the editor server is ready
-unity command editor status       # confirm the editor server answers
+export UNITY_PROJECT_PATH=<project>   # once per shell; every call below then targets this Editor
+unity pipeline install                # add the package to the project, if it is missing
+unity status --until-ready            # wait for an Editor that is starting
+unity command editor status           # confirm the Editor server answers
 ```
 
-An Editor that was already open picks up the package only on its next refresh, usually when its
-window regains focus. Until then `unity status` reports `STATUS_PIPELINE_LOAD_PENDING`; if that
-persists, ask the user to switch to the Unity Editor window, then re-run `unity status --until-ready`.
+An Editor that was already open picks up the package on its next refresh, usually when its window
+regains focus. Until then `unity status` reports `STATUS_PIPELINE_LOAD_PENDING`; if that persists,
+ask the user to switch to the Unity Editor window.
 
-## 2. Autonomous edit loop (Editor)
-
-This is the core agent workflow: keep the editor alive, change code, recompile, test.
-
-```bash
-# 1. Keep the editor ticking when unfocused or minimized; otherwise Unity throttles update and
-#    compile. It is on by default, but a session that set it explicitly keeps its own value.
-unity command editor set_auto_tick --enabled true
-
-# 2. Edit C# source files on disk normally.
-
-# 3. Recompile (async: triggers a domain reload, then poll until done).
-unity command script recompile
-unity command script recompile_status    # repeat until "completed" or "up_to_date"
-#   Tolerate connection errors while the domain reload is in flight — that is expected.
-#   If script recompile_status reports failed=true, read its "errors" array. Fix errors in code
-#   you wrote; for errors in the user's code, report them and ask before editing. Tests run on a
-#   failed compile use the last assemblies that built, so their results don't cover the change.
-
-# 4. (Optional) List available tests without running them.
-unity command test list --mode editor            # mode: all | editor | playmode
-
-# 5. Run tests (filter to keep it fast).
-unity command test run --mode editor --filter MyFixture.MyTest
-```
-
-`test run` modes: `editor` (default) | `playmode` | `all` (both need `--async-tests true`). `filter-type`:
-`testName` | `assembly` | `category`. Use `--async-tests true` and poll `unity command test status` for long
-runs and any run that may reload the domain (a reload drops a synchronous run's request; abort with `test cancel`).
-A synchronous run returns one record per test, failures included, with its message and stack trace. For an
-async run, `unity command test status --detail failures` returns only the failed tests' results.
-
-**Reading exit codes.** They separate "rewrite the invocation" from "the Editor failed", which
-is the distinction this loop depends on:
+**Exit codes** tell "rewrite the invocation" from "the Editor failed" from "try again":
 
 | Exit | Meaning | What to do |
 |------|---------|------------|
-| `2` | Bad arguments — a misspelled flag, a wrong type, too many positionals. Nothing ran. | Fix the command line and retry. The error names the problem and often suggests the right flag. |
-| `6` | The command ran and failed, or no Editor could be reached. | Read the error. If it says no Pipeline instance was found, the Editor isn't reachable: wait with `unity status --until-ready` (or check `unity pipeline editors` for Safe Mode), then retry. Otherwise retrying the same invocation will not help. |
+| `2` | Bad arguments. Nothing ran. | Fix the command line; the error names the problem. Don't retry unchanged. |
+| `6` | The command ran and failed. | Read the error. Retrying the same invocation will not help. |
+| `8` | Tests ran and some failed. | Read the failures; fix them before re-running. |
+| `12` | No Editor answered. | Expected for a few seconds during a domain reload (after a recompile, entering Play Mode): run `unity wait ready`, then retry. If it lasts, the Editor is closed or blocked. |
+| `13` | Unknown command, or the command found nothing. | For an unknown command, pick from the candidates the error lists by what you meant, reading each one's effect and description; none is the one to run by default. Look further with `unity command --query <term>`. |
+| `14` | Timed out. | "did not start" means another command held the Editor and nothing ran: retry once it is free. "did not complete" means it ran and may still be running: check the result before repeating a command that changes anything, or the change can happen twice. |
 
-Do not retry an exit 2 unchanged, and do not rewrite a command line on an exit 6.
+## 2. Keep the Editor responsive
 
-## 3. Runtime method reload
+An Editor driven from a terminal is unfocused, and Unity then throttles or stalls updates, compiles
+and the game loop. Do this before any other work:
 
-Change gameplay code in a **running** game with no domain reload. The game must be live: enter
-Editor Play Mode (`unity command editor.playmode start`) or run a dev Player with the runtime
-Pipeline driver enabled (Project Settings > Pipeline > Runtime). Two backends:
+```bash
+unity command editor status                         # note autoTick before you change it
+unity command editor set_auto_tick --enabled true   # the Editor keeps updating while unfocused
+```
 
-- `script.methodreload reload` loads a compiled assembly: Editor Play Mode and Mono desktop dev
-  builds only. The reloaded body may touch only **public** members of its type.
-- `script.methodreload reload_editor` and `reload_player` run the edited IL through an
-  interpreter, in the Editor or in connected dev Players, **including IL2CPP**. They accept a C#
-  subset, and `reload_player` needs the Editor running.
+Auto tick lasts until the Editor quits; set it again after a restart. When you are done driving the
+Editor, set it back to the `autoTick` value `editor status` reported before you turned it on, so
+the user keeps the setting they chose:
 
-1. **Before entering Play Mode**, tag the method `[MethodReload]` (`using Unity.Pipeline.MethodReload;`,
-   assembly `Unity.Pipeline.Attributes`, auto-referenced) and recompile. The reload hook is
-   compiled into the method, so tagging it while the game runs has no effect: exit Play Mode,
-   recompile, and enter it again. A tagged method is `public`, instance or static, and returns
-   `void` or `IEnumerator` (a running coroutine keeps its old body; new `StartCoroutine` calls get
-   the new one).
-2. With the game running, edit the method body on disk.
-3. Apply (re-run to iterate):
+```bash
+unity command editor set_auto_tick --enabled false   # only if autoTick was false
+```
+
+In Play Mode the game also needs **Run In Background**, or it pauses while the Editor is unfocused.
+Enter Play Mode with the Pipeline command, which turns it on for that session and restores the
+project's value on exit:
+
+```bash
+unity command editor.playmode start    # Run In Background on until play mode exits
+unity command editor.playmode stop
+```
+
+For a Play session you did not start, use `unity command editor.playmode set_run_in_background --enabled true`.
+`editor status` reports `runInBackground`.
+
+`editor.playmode start` runs the open scene as one instance, never virtual players. Run a Play Mode
+scenario with the scenario commands (`editor.playmode start_scenario` and the others in that group).
+They need Unity 6000.3+ and the `com.unity.multiplayer.playmode` package; without both they don't
+exist, so check that `unity command editor.playmode` lists them.
+On 6000.5+ `editor.playmode start` refuses while a scenario is active.
+
+**A command that hangs usually means a modal dialog is open.** `unity command editor status` answers
+even then; `status: "blocked_by_dialog"` means stop retrying and tell the user what the dialog says
+(`dialog.title`, `message`, `buttons`). It can't be clicked from the CLI.
+
+## 3. Discover commands, don't guess
+
+```bash
+unity command                  # every command group, with its command count
+unity command <group>          # the group's commands, each with its flags (? marks optional) and help
+unity command --query <term>   # search names, descriptions and tags
+```
+
+This skill covers only the core loop. Scenes, GameObjects, assets, prefabs, animation, builds,
+packages, settings and the rest each have a group: list it before using it, and look for a command
+before writing a `script eval`. Add `--result-only` to print only the command's result.
+
+`unity command <group> <name> --help` prints the generic usage, not that command's flags: read them
+from `unity command <group>`.
+
+## 4. Edit, compile, test
+
+```bash
+# 1. Edit C# files on disk.
+
+# 2. Recompile, and wait until the compile and its domain reload are over.
+unity command script recompile --wait
+#    A failed compile exits 6 and prints its "errors" array: fix them before testing.
+
+# 3. Run tests, filtered to keep the run short.
+unity command test run --mode editor --filter MyFixture.MyTest
+unity command test run --mode playmode --async-tests true --wait   # waits through the reload
+```
+
+`--wait` prints the final status and exits with its outcome: 6 for a failed compile, 8 for failed
+tests, 14 when `--timeout` (default 600 s with `--wait`) runs out. Connection errors during the reload are
+handled for you: don't poll `script recompile_status` or `test status`.
+With a CLI that has no `--wait`, poll `script recompile_status --id <id>` or `test status --id <id>`
+from the reply's `operation` until the status is final.
+
+`test run` modes: `editor` (default), `playmode`, `all`; the last two need `--async-tests true`.
+`--filter-type` is `testName`, `assembly` or `category`. Use `unity command test list` to see the tests.
+A domain reload drops a synchronous run: abort it with `unity command test cancel`, then run the
+tests with `--async-tests true --wait`. If a failing run returns an opaque result, re-run it with a
+narrower `--filter`.
+
+## 5. Waiting
+
+A domain reload ends every wait inside the Editor, so a compile, an asynchronous test run or a
+build is waited on from the CLI. `--wait` works on any `unity command`: it waits for the operation
+the command returned, or, after a command that can reload the domain (entering Play Mode, changing
+packages or defines), until the Editor is ready again. Otherwise it returns at once.
+
+| Waiting for | Use |
+|-------------|-----|
+| A compile, an asynchronous test run, a build | `--wait` on `script recompile`, `test run --async-tests true`, `build run` |
+| An operation started without `--wait` | Pipe its JSON result to `unity wait operation` |
+| The Editor to serve commands again after a domain reload | `unity wait ready` |
+| A value in the running game or the Editor | `job wait`, or `await Wait.Until(...)` in `script eval` |
+| A long EditMode run or eval | `--detach`, then `unity job wait <job-id>` |
+| An Editor that is starting | `unity status --until-ready` |
+
+```bash
+unity command script recompile --json | unity wait operation
+```
+
+```bash
+unity command job wait --condition '{"member":"UnityEngine.Time.time","op":"greaterThan","value":5}'
+```
+
+A `job wait` holds every other command until it ends, so use it only for something already in
+motion and shorter than 30 s. When the condition depends on a command you still have to send, add
+`--async true` and poll `unity command job wait_status --wait-id <id>`. `--on-met` captures the Game view in
+the frame the condition holds. An async wait does not survive a domain reload.
+
+## 6. Fewer, smaller calls
+
+Each call costs a process start and a turn. Group them:
+
+```bash
+# Several commands in one request; a later one can use an earlier result.
+unity command job batch --operations '[
+  {"command":"gameobject create","params":{"name":"Ball"}},
+  {"command":"component add","params":{"target":"$0.instanceId","type":"Rigidbody"}}]'
+
+# Only the console entries logged since the last read: pass back the cursor and session it returned.
+unity command console get --level error --since <cursor> --since-session <session>
+```
+
+`job batch` takes `--dry-run true` to validate and `--result-fields` to trim results. It refuses
+`script recompile`, `script eval`, `script run`, `test run` and the play mode commands. By default
+it is transactional, and then it also refuses any command that isn't read-only or declared
+`Revertible`, such as asset, file and settings writes: pass `--transactional false` for those.
+
+Always give a `capture` command `--output-path`: without it the image comes back inline as base64.
+
+## 7. Running C# in the Editor
+
+Use a command when one exists. Otherwise:
+
+```bash
+unity command script eval "return UnityEngine.Time.timeScale;"       # a line or two
+unity command script eval --file AgentScripts/Scratch.cs              # a script file
+unity command script run --file AgentScripts/Build.cs --entry Build.All   # a named static method
+```
+
+- **Code goes in files, outside `Assets/`**, so writing it triggers no import or domain reload. Never
+  send multi-line escaped C# on the command line. Paths resolve from the project root.
+- **Build players with `unity command build run --confirm true --wait`**, not
+  `BuildPipeline.BuildPlayer` in a script, which stops on Unity's save prompt when a scene is unsaved.
+  `--wait` returns the final `build status` and exits non-zero when the build fails; no polling.
+- `--dry-run true` compiles without running. `--auto-import` adds missing `using` lines.
+- A failed eval exits 6 with an `errorCode`: `COMPILATION_ERROR`, `RUNTIME_EXCEPTION`, `TIMEOUT` or
+  `INVALID_COMMAND_ARGS`.
+- **The same eval written three times becomes a project command**: a static method in an Editor
+  assembly tagged `[CliGroupCommand(Group, "description", Effect = CommandEffect.ReadOnly)]`
+  (declare the `Effect`; a command that changes things isn't `ReadOnly`), callable as
+  `unity command <group> <name>` after the next recompile, with argument parsing, `--format json`
+  and exit codes for free. Refer to `creating-commands.md`.
+
+## 8. Changing code in a running game
+
+`[MethodReload]` swaps a method's body in the running game, with no domain reload:
+
+1. Tag the method `[MethodReload]` and recompile **before** entering Play Mode. The hook is compiled
+   in, so tagging a method while the game runs does nothing: exit Play Mode, recompile, enter again.
+2. Edit the body on disk, then apply it; add `--pdb` so breakpoints bind:
    ```bash
-   unity command script.methodreload reload --filename Assets/Spinner.cs
-   unity command script.methodreload reload_player Assets/Scripts/Player.cs   # device, IL2CPP too
+   unity command script.methodreload reload Assets/Spinner.cs --pdb
    ```
-   `--pdb` on `reload` emits a source-mapped PDB so IDE breakpoints bind (compiles unoptimized).
 
-`unity command script.methodreload status` shows active overrides.
-
-## 4. Bulk construction: `script run` (the builder pattern)
-
-For bulk work — creating many objects, wiring fields, generating content — put the code in a
-**versioned project script** and run a named static entry point with `script run`. No domain
-reload, no code carried through the protocol; iterating costs an in-memory compile (< ~2s), not
-a 15–20s recompile.
-
-```bash
-# 1. Write the builder OUTSIDE Assets/ (so the write triggers no asset import / domain reload),
-#    e.g. AgentScripts/Build.cs:  public static class Build { public static int All() { ... } }
-# 2. Run it — relative paths resolve against the project root (the parent of Assets/):
-unity command script run --file AgentScripts/Build.cs --entry Build.All
-# 3. Iterate: edit the file, re-run. Useful extras:
-unity command script run --file AgentScripts/Build.cs --dry-run   # compile-only check: diagnostics, nothing loaded or executed
-unity command script run --file AgentScripts/Build.cs --entry Build.All --args '[3, "Green"]'
-```
-
-Rules of thumb:
-
-- **Code goes in files on disk.** Never ship multi-line escaped C# strings through `script eval`:
-  write the file, then run it with `script run` (a named entry point, with arguments) or
-  `script eval --file` (a script: `using` lines, declarations, `await`; see §5).
-- Compiles see the project's **active editor defines** (`UNITY_EDITOR`, version/platform symbols);
-  `--defines` appends extra symbols on top.
-- Entry points may be `async Task`/`Task<T>` — they are awaited asynchronously (the editor keeps
-  pumping, so awaits resuming on Unity's context work naturally) and `Task<T>.Result` is returned.
-  The wait is bounded by `--timeout` (seconds, default 60); on expiry the task keeps running detached.
-- Runtime exceptions come back with `file:line` mapped to your source (a source-mapped PDB is
-  always emitted for executing runs; they compile unoptimized).
-- `--mode hotpatch` instead applies `[MethodReload]` in-place method replacements (delegates to
-  `script.methodreload reload`); `entry`/`args`/`dry-run` are rejected there and `references`/`defines` don't apply.
-
-## 5. C# eval (Editor or dev Player)
-
-`script eval` compiles C# as a script: `using` lines, top-level methods and types, and `await`. The
-value of `return x;` or of a trailing expression is the result. It targets the Editor by default;
-add `--runtime <process name>` to run it in a dev Player. Put anything longer than a line or two in
-a file.
-
-```bash
-unity command script eval "return 2 + 2;"
-unity command script eval "return UnityEngine.Time.timeScale;" --runtime MyGame
-# A .cs file on disk. Keep it outside Assets/, where Unity would compile it as project source:
-unity command script eval --file AgentScripts/Scratch.cs
-unity command script eval --file AgentScripts/Scratch.cs --dry-run          # compile only
-unity command script eval "return EditorSceneManager.GetActiveScene().name;" --auto-import   # adds missing usings
-unity command script eval "return UnityEditor.LogEntries.GetCount();" --internals             # Editor internal APIs
-```
-
-- `await Wait.Until(() => condition)` waits without blocking the Editor; `Wait.For(asyncOperation)`
-  and `Wait.ForImport(assetPath)` cover operations and imports. Submit a long wait with `--detach`,
-  then `unity job wait <job-id>`.
-- A failed eval exits 6 with an `errorCode`:
-
-  | `errorCode` | Cause | Resolution |
-  |-------------|-------|------------|
-  | `COMPILATION_ERROR` | The code doesn't compile; each error has its line and column. | Fix the code at those lines; `--auto-import` adds missing usings. |
-  | `RUNTIME_EXCEPTION` | The code threw; the result has the exception and stack trace. | Fix the failing line the stack trace names. |
-  | `TIMEOUT` | The code ran past `--timeout`. | Raise `--timeout`, or submit with `--detach` and `unity job wait`. |
-  | `INVALID_COMMAND_ARGS` | The arguments are invalid or conflict. | Fix the command line. |
-
-## 6. Authoring scenes, GameObjects, prefabs and assets
-
-The `scene`, `gameobject`, `component`, `prefab` and `asset` groups edit content directly, with no
-script. Objects are addressed by a handle (globalId, path, guid, instanceId or hierarchy path), and
-each result returns one to chain into the next call. Scene edits are undoable and blocked in Play
-Mode. For many objects, use `gameobject create_many` or a `script run` builder (§4).
-
-```bash
-unity command scene get_hierarchy                                   # the active scene's objects
-unity command gameobject create --name Enemy --primitive cube
-unity command component add --target <handle> --type Rigidbody
-unity command component set_properties --target <handle> --type Rigidbody --properties '{"m_Mass":2}'
-unity command prefab create --source <handle> --path Prefabs/Enemy
-unity command scene save
-```
-
-## 7. Play Mode and multiplayer
-
-```bash
-unity command editor.playmode start    # enter Play Mode (also pause, stop)
-```
-
-`editor.playmode start` runs the main Editor's open scene: **one** instance, never Multiplayer Play
-Mode (MPPM) virtual players, even if configured.
-
-**MPPM scenarios.** Run a scenario with the scenario commands, never with `editor.playmode start`,
-which fights MPPM's play-mode guard:
-
-```bash
-unity command editor.playmode list_scenarios
-unity command editor.playmode set_active_scenario --path Assets/Settings/PlayMode/2Players.asset  # only while Idle
-unity command editor.playmode start_scenario
-unity command editor.playmode get_scenario_status     # poll: players launch asynchronously
-unity command editor.playmode stop_scenario
-```
-
-- They need Unity 6000.3+ and the `com.unity.multiplayer.playmode` package; otherwise they are
-  compiled out. Run `unity command editor.playmode` and check `start_scenario` is listed first.
-- Each virtual player (clone) is a **separate Unity project** at `<project>/Library/VP/<vpId>` with
-  its own server. Wait for its `get_scenario_status` entry to show `reachable: true` (`Launching`
-  is slow, `UnexpectedlyStopped` is dead), then address it with that entry's `projectPath`. There
-  is no forwarding command: set auto tick and run tests on the clone itself.
-  ```bash
-  unity command --project-path <mainProject>/Library/VP/<vpId> test run --mode playmode --async-tests true
-  unity command --project-path <mainProject>/Library/VP/<vpId> test status   # repeat until done
-  ```
-
-**Multiplayer Roles** (client/server stripping, Unity 6000.6+). Nothing is stripped until roles are
-enabled with `settings.multiplayer_roles set`. Assign roles with the `multiplayer.role` commands,
-not by reflecting over `EditorMultiplayerRolesManager` in `script eval`; run
-`unity command multiplayer.role` to check the group is listed.
-
-## 8. Screen capture (Editor)
-
-Capture a view to a PNG to check a visual result.
-
-```bash
-unity command capture game_view --output-path Screenshots/hud.png   # what the Game window shows, incl. overlay UI
-unity command capture scene_view --max-resolution 512             # the scene only (camera render), inline, longest edge capped
-unity command capture editor_window --window Inspector --output-path Screenshots/inspector.png   # any open Editor window
-```
-
-Without `--output-path` the image comes back inline (base64). A relative path resolves from the
-project root. `editor_window` and `scene_view --source screen` briefly front a background tab and
-don't work in batchmode.
-
-## Gotchas
-
-- **A stuck command may mean a modal dialog is open**, not a hang — a dialog blocks the main
-  thread until dismissed. If a command runs long, check `unity command editor status` (answers
-  instantly even when blocked); `status: "blocked_by_dialog"` means stop retrying and tell the
-  human what's blocking (its `dialog.title`/`message`/`buttons`) — it can't be clicked over CLI.
-  Some dialogs (`EditorUtility.DisplayDialog`) aren't detected yet: `editor status` itself then
-  times out. Treat that as the same case and ask the human to look at the Editor.
-- **Player-only commands need a dev Player.** `console write`, `runtime set_time_scale`, `runtime status`, etc. hit
-  the Runtime server, which does not run in the Editor.
-- **Target a specific instance** when more than one is running: `--project-path <path>` selects an
-  Editor, `--runtime <process name>` or `--runtime-path <port file>` selects a dev Player.
+`reload` runs on Mono only: Editor Play Mode and Mono dev builds. For an IL2CPP player use
+`script.methodreload reload_player`; `reload_editor` tries the same interpreter in the Editor first.
+Play Mode needs **Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds**.
+With `reload` the body can only use public members of its type; the interpreter commands reach any member.
+`reload_player` needs a Development Build made with `--options '["Development","ConnectWithProfiler"]'`.
 
 ## Final checks
 
@@ -265,11 +245,11 @@ don't work in batchmode.
    unity command console status              # groundTruth.consoleErrors must be 0, compilationFailed false
    unity command console get --level error   # read any errors it reports
    ```
-2. If you fixed or suspect a runtime fault, enter Play Mode once (`unity command editor.playmode start`),
-   check the behavior with `unity command script eval`, then stop Play Mode. Add no logging and take
-   no screenshots to do this.
-3. Otherwise, with zero errors, stop there unless the user asked for proof that the change works.
-4. If the fix doesn't work, go back and reread the relevant [Topic map](#topic-map) pages before you
+2. Stop there unless the user asked for proof that it works or you suspect a fault. Then enter Play
+   Mode once (`unity command editor.playmode start`), read the values that show the change with
+   `script eval`, and stop Play Mode. Don't add logging or take screenshots to check it: that is
+   code and files the user didn't ask for.
+3. If the fix doesn't work, go back and reread the relevant [Topic map](#topic-map) pages before you
    try again, rather than retrying from memory.
 
 ## Final report
@@ -277,34 +257,37 @@ don't work in batchmode.
 End with a short report to the user:
 
 - What you changed, by file, and the commands that verified it (test results, console status).
-- Side effects: auto tick left on, Play Mode or a scenario still running, files written outside
-  `Assets/` (such as `AgentScripts/` or screenshots), method-reload overrides still active.
+- The Topic map pages you read.
+- Side effects: auto tick left on when it was off before (refer to section 2), Play Mode still
+  running, files written outside `Assets/` (such as `AgentScripts/` or the restore point's copies).
 - Anything the user must do or decide next, such as a failure you could not fix or a dialog only
   they can dismiss.
 
 ## Topic map
 
-The Pipeline package ships its documentation in its `Documentation~` folder: for a registry install
-`<project>/Library/PackageCache/com.unity.pipeline@*/Documentation~/`, for a local or embedded
-package the folder next to its `package.json`. The same pages are published at
-`https://docs.unity3d.com/Packages/com.unity.pipeline@<VERSION>/`. Only read what you need.
+The Pipeline package ships its documentation as `.md` files in its `Documentation~` folder. Read the
+local copy only from that folder in the installed package: for a registry install
+`<project>/Library/PackageCache/com.unity.pipeline@*/Documentation~/`, for an embedded package
+`<project>/Packages/com.unity.pipeline/Documentation~/`, and for a `file:` entry in
+`Packages/manifest.json` the folder it names, resolved from `Packages/`. The same pages are
+published at `https://docs.unity3d.com/Packages/com.unity.pipeline@<VERSION>/`. Only read what you need.
 
 Prefer the local copy: it matches the installed package. For the live pages, fetch the exact URL
-rather than searching, e.g.
-`https://docs.unity3d.com/Packages/com.unity.pipeline@<VERSION>/connectivity.md`, where
-`<VERSION>` is the major.minor of `com.unity.pipeline` in `Packages/packages-lock.json`, e.g. `@1.0`.
+rather than searching; `<VERSION>` is the major.minor of `com.unity.pipeline` in
+`Packages/packages-lock.json`, e.g. `@1.0`.
 
 | Topic | Page |
 |-------|------|
 | Connecting to an Editor or Player, ports, `--project-path` | `connectivity.md` |
-| Dev Player and Runtime server setup | `runtime-setup.md` |
-| Method reload (`[MethodReload]`, `script.methodreload`, both backends) | `method-reload.md` |
-| `script run`, `script eval`, `script recompile` | `commands/scripts.md` |
+| `editor status`, `editor set_auto_tick`, Run In Background, modal dialogs | `commands/editor-lifecycle-and-observability.md` |
+| `script recompile`, `script eval`, `script run` | `commands/scripts.md` |
 | Compiling and running tests | `commands/build-and-compilation.md` |
-| `editor status`, `editor set_auto_tick`, modal dialogs | `commands/editor-lifecycle-and-observability.md` |
-| Scenes, GameObjects and components, prefabs, assets | `commands/scenes.md`, `commands/gameobjects-and-components.md`, `commands/prefabs.md`, `commands/assets-and-files.md` |
-| Play Mode scenarios, virtual players, clones | `commands/multiplayer-play-mode.md` |
-| Multiplayer Roles | `commands/multiplayer-roles.md` |
-| Waiting on a condition server-side (`job wait`) | `commands/wait.md` |
-| Screen capture | `commands/capture.md` |
+| `job wait`, waiting across a domain reload | `commands/wait.md` |
+| `job batch` | `commands/batch.md` |
 | `console get` / `console status`, Runtime commands | `commands/runtime.md` |
+| Screen capture | `commands/capture.md` |
+| Writing a command for the project | `creating-commands.md` |
+| Changing code in a running game (`[MethodReload]`) | `method-reload.md` |
+| Play Mode scenarios, virtual players, clones | `commands/multiplayer-play-mode.md` |
+| Multiplayer roles | `commands/multiplayer-roles.md` |
+| Dev Player and Runtime server setup | `runtime-setup.md` |
