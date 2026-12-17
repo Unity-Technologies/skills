@@ -1,0 +1,17 @@
+{
+  "retired": {
+    "asset-transformer-toolkit": ["import-and-optimize-cad-models"],
+    "tilemap-palette-create": ["create-tile-palette-or-rule-tiles"],
+    "tilemap-ruletile-createempty": ["create-tile-palette-or-rule-tiles"],
+    "tilemap-ruletile-createfromsegment": ["create-tile-palette-or-rule-tiles"],
+    "2d-pixel-perfect": ["configure-2d-pixel-perfect"],
+    "audio-setup-mixers": ["route-audio-to-mixer-groups"],
+    "setup-multiplayer-services": ["build-multiplayer-game"],
+    "localization": ["localize-unity-project"],
+    "physics-3d-collision": ["fix-3d-physics-collisions"],
+    "ui-imgui": ["create-ui"],
+    "ui-ugui": ["create-ui"],
+    "ui-uitk": ["create-ui"],
+    "ui": ["create-ui"]
+  }
+}

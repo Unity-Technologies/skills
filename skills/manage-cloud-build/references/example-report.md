@@ -23,5 +23,5 @@ Fix:
 
 Next step: after the fix, rebuild with `unity pipeline cloud-build builds start --build-target android-release --cloud-org my-studio --cloud-project my-game`. Your agent can apply the fix if you ask.
 
-Side effects: I only read this build's record, log and build history, and the target's settings and change history. I saved the log to /tmp/build-57.log and the build list to /tmp/builds-android-release.json. I changed nothing.
+Side effects: I only read this build's record, log and build history, and the target's settings and change history. I changed nothing. The reads are saved in `/tmp/build-android-release-57.json`, which you can delete.
 ```
