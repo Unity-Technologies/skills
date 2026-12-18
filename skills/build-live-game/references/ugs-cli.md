@@ -67,6 +67,7 @@ Invoke it as `unity ugs <command>`:
 unity ugs login                                      # or UGS_CLI_SERVICE_KEY_ID / UGS_CLI_SERVICE_SECRET_KEY
 unity ugs deploy . --dry-run
 unity ugs fetch . -s remote-config -e production
+unity ugs observability logs list -e production --from now-1h --limit 100   # Cloud Code logs
 ```
 
 ## Headless Deploy by File Type
