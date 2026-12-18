@@ -455,7 +455,7 @@ configBuilder.SetPlacementName("main_menu_banner");
 
 **Set minimum bid price:**
 ```csharp
-configBuilder.SetBidFloor(1.0); // Minimum bid price in USD ($1.00 CPM)
+configBuilder.SetBidFloor(bidFloorUsd); // Minimum bid price in USD, a value the user specifies
 ```
 
 **When to use:** Set a minimum bid price in USD for ad requests to ensure revenue floor.

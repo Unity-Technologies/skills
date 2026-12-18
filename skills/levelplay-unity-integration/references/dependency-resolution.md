@@ -1,85 +1,56 @@
 # LevelPlay Native Dependency Resolution
 
-Detailed guidance for Step 4 of the workflow. LevelPlay requires native Android/iOS libraries that Unity's
-package manager alone doesn't handle; a dependency manager bridges this gap. Read this when resolving
-native dependencies, when the user does not yet have a dependency manager, or when diagnosing gradle
-(Android) / CocoaPods (iOS) build failures.
+Detailed guidance for Step 4 of the workflow. LevelPlay requires native Android and iOS libraries that Unity's package manager alone doesn't handle; a dependency manager bridges this gap. Read this when resolving native dependencies, when the project has no dependency manager, or when diagnosing Gradle (Android) or iOS build failures. For details on EDM, see the [External Dependency Manager documentation](https://docs.unity3d.com/Packages/com.unity.external-dependency-manager@latest).
 
 ## Contents
-- [Check for an Existing Dependency Manager](#check-for-an-existing-dependency-manager)
-- [If They Have a Dependency Manager](#if-they-have-a-dependency-manager)
-- [If They Don't Have a Dependency Manager](#if-they-dont-have-a-dependency-manager)
+- [Which dependency manager applies](#which-dependency-manager-applies)
+- [Resolve on Android](#resolve-on-android)
+- [Resolve on iOS](#resolve-on-ios)
+- [Older setups with MDR](#older-setups-with-mdr)
 - [Verification](#verification)
-- [Android Custom Main Gradle Template (Older Versions)](#android-custom-main-gradle-template-older-versions)
 - [Android API 33+ Requirement](#android-api-33-requirement)
 
-LevelPlay requires native Android/iOS libraries that Unity's package manager alone doesn't handle. A
-dependency manager bridges this gap. If this is a new project without a dependency manager already set
-up, the steps below cover installing one.
+## Which dependency manager applies
 
-## Check for an Existing Dependency Manager
+Read the installed package version from `Packages/packages-lock.json`, then:
 
-Ask: "Do you have a dependency manager like Mobile Dependency Resolver (MDR), Unity External Dependency
-Manager (UEDM), or External Dependency Manager for Unity (EDM4U) installed? Check your Assets folder for
-these tools."
+- **Package 9.7.0 or later on Unity 2022.3 or later:** the package installs Unity's External Dependency Manager (EDM) automatically. Nothing to install. In batch mode the package does not install it, so ask the user to open the Editor once.
+- **The project already uses MDR or EDM4U:** both still work but are no longer maintained. After the package updates to 9.7.0 or later, a **Change Dependency Manager?** dialog offers to switch to EDM. Do not decide for the user; tell them the choice. **Use Unity's External Dependency Manager** switches. **Close** keeps the current manager. To switch later, use **Assets > External Dependency Manager > Change To Unity's EDM**. EDM doesn't import the previous manager's resolver settings, so after a switch they should check **Edit > Project Settings > External Dependency Manager**.
+- **Another package installed EDM4U (for example Firebase):** keep EDM4U until that package moves to EDM.
+- **Package earlier than 9.7.0, or Unity older than 2022.3:** see "Older setups with MDR".
 
-**If unsure**: Check Assets folder in Unity for folders named 'Mobile Dependency Resolver', 'External
-Dependency Manager', or 'EDM4U'. If you see any folder with these names, answer 'Yes'. If not, answer 'No'.
+Whichever dependency resolver the project uses, the steps below apply; only the menu name changes.
 
-## If They Have a Dependency Manager
+## Resolve on Android
 
-**For Android:**
-- With newer versions of Mobile Dependency Resolver (shipped with the Ads Mediation package): Dependencies auto-resolve on build (no manual action needed). If unsure, try building first — if it fails, manually resolve via the Android Resolver menu.
-- With older MDR or other managers: Go to Assets > [Your Dependency Manager] > Android Resolver > Resolve
-- Example paths:
-  - MDR: `Assets > Mobile Dependency Resolver > Android Resolver > Resolve`
-  - EDM4U: `Assets > External Dependency Manager > Android Resolver > Resolve`
-- Menu paths may vary depending on dependency manager version. Look for 'Android Resolver' under your dependency manager's menu.
+Go to **Assets > External Dependency Manager > Android Resolver > Resolve**. For MDR, the menu is **Assets > Mobile Dependency Resolver > Android Resolver > Resolve**. Run it after each change in **Ads Mediation > Network Manager**. If unsure, try building first; if the build fails, resolve manually.
 
-**For iOS:**
-- All dependency managers require manual CocoaPods installation:
-  - MDR: `Assets > Mobile Dependency Resolver > iOS Resolver > Install Cocoapods`
-  - EDM4U: `Assets > External Dependency Manager > iOS Resolver > Install Cocoapods`
-  - UEDM: Similar path under Unity External Dependency Manager
+EDM turns on the Custom Main Gradle Template, Custom Gradle Properties Template, and Custom Gradle Settings Template itself.
 
-Ask: "Have you run the dependency resolution for your target platform(s)?"
+## Resolve on iOS
 
-**If targeting both Android and iOS**, complete dependency resolution for both platforms before proceeding.
+With EDM, iOS dependencies resolve during the build with Swift Package Manager first, and CocoaPods only for packages that have no Swift equivalent. EDM installs the CocoaPods tools itself unless Unity runs in batch mode. If that has not happened, run **Assets > External Dependency Manager > iOS Resolver > Install CocoaPods**. With MDR or EDM4U, run **Install Cocoapods** (MDR) or **Install CocoaPods** (EDM) under that manager's **iOS Resolver** menu.
 
-## If They Don't Have a Dependency Manager
+If an iOS build quits unexpectedly at launch or shows no ads and the project uses Swift Package Manager, read the "iOS app quits unexpectedly at launch or shows no ads with Swift Package Manager" entry on the [Unity troubleshooting page](https://docs.unity.com/en-us/grow/levelplay/sdk/unity/troubleshooting.md).
 
-If the user didn't see the Mobile Dependency Resolver prompt during installation (see Step 3), restart
-Unity Editor — the prompt may appear after restart. If it still doesn't appear, they may already have a
-dependency manager installed.
+Ask: "Have you run the dependency resolution for your target platform(s)?" If targeting both Android and iOS, complete both before proceeding.
 
-When prompted:
-1. Click **Import** on the prompt to install Mobile Dependency Resolver
-2. After installation:
-   - **Android**: Dependencies will auto-resolve on build (newer MDR versions)
-   - **iOS**: Go to Assets > Mobile Dependency Resolver > iOS Resolver > Install Cocoapods
+## Older setups with MDR
 
-**Alternative**: If the user prefers EDM4U, they can install it instead; point them to the EDM4U documentation for installation instructions.
+Package earlier than 9.7.0, or Unity older than 2022.3:
 
-**Note**: Unity is transitioning to Unity External Dependency Manager (UEDM). If available in your Unity version, prefer UEDM over MDR.
+1. If the prompt to import Mobile Dependency Resolver has not appeared after installation, restart the Editor. If it still doesn't appear, the project might already have a dependency manager (look in **Assets** for **Mobile Dependency Resolver**, **External Dependency Manager**, or **EDM4U**).
+2. Click **Import** on the prompt. Android resolves on build (MDR is included with package 8.10.0 or later). On iOS, run **Assets > Mobile Dependency Resolver > iOS Resolver > Install Cocoapods**.
+3. For older package versions, enable the Custom Main Gradle Template: **Edit > Project Settings > Player > Android > Publishing Settings > Custom Main Gradle Template**.
+
+If the user prefers EDM4U, point them to its documentation.
 
 ## Verification
 
-After resolution, verify:
-- **Android**: Gradle dependencies in `Assets/Plugins/Android/`
-- **iOS**: Podfile references or CocoaPods installation confirmation in console
+- **Android:** Gradle dependencies in `Assets/Plugins/Android/`.
+- **iOS:** Podfile references or a CocoaPods confirmation in the console (CocoaPods projects only).
 
-**If dependency resolution fails**: Check the Unity console for specific error messages and share them for troubleshooting — or see `references/troubleshooting.md` for gradle and CocoaPods error guidance.
-
-## Android Custom Main Gradle Template (Older Versions)
-
-For older LevelPlay Unity package versions, manually enable the Custom Main Gradle Template:
-1. Go to Edit > Project Settings > Player
-2. Select Android tab
-3. Expand Publishing Settings
-4. Under Build, check Custom Main Gradle Template
-
-In newer LevelPlay Unity package versions (with newer Mobile Dependency Resolver), this is enabled
-automatically by default.
+If resolution fails, check the console for the specific error and see `references/troubleshooting.md`.
 
 ## Android API 33+ Requirement
 

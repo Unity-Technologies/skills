@@ -581,11 +581,12 @@ guidance. This allows you to provide targeted fixes rather than generating new c
 - If the user provided a bid floor value for a format, wrap construction in `Config.Builder().SetBidFloor(value).Build()` and pass the config to the constructor.
 - If the user said 'skip' for that format, use the basic constructor (`new LevelPlayRewardedAd(adUnitId)`).
 - Apply per-format: a publisher may set a floor on rewarded but skip banner.
+- In the examples, `bidFloorUsd` stands for the number the user gave. Write that number in the generated code and never leave the placeholder.
 
 Example (with bid floor):
 ```csharp
 var config = new LevelPlayRewardedAd.Config.Builder()
-    .SetBidFloor(0.80)
+    .SetBidFloor(bidFloorUsd)
     .Build();
 rewardedAd = new LevelPlayRewardedAd(adUnitId, config);
 ```
