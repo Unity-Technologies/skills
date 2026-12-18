@@ -1,10 +1,11 @@
 # Capturing the Editor for visual checks
 
-There is no capture command in the Pipeline catalog. Run the capture as C# through `script eval`, write
-a PNG, then **read that file** — reading an image is something the agent does natively, so the
-two-step version is equivalent to a single capture tool.
+Read and follow the capture guidance in section 6 of the `/unity-pipeline` skill, and its Screen capture topic.
 
-Both variants below were verified against a live Unity 6 Editor.
+If `unity command --query capture` lists no capture commands, run the capture as C# through
+`script eval`, write a PNG, then **read that file** — reading an image is something the agent does natively, so the two-step
+version is equivalent to a single capture tool. Both variants below were verified against a live
+Unity 6 Editor.
 
 ## Scene View
 
@@ -45,7 +46,7 @@ return path;
 
 Move the Scene View camera between captures and write a distinct filename each time. `sv.pivot`
 sets what it looks at, `sv.rotation` the direction, `sv.size` the distance; call `sv.Repaint()`
-after changing them, then capture as above.
+after changing them, then capture with `capture scene_view` or as above.
 
 ```csharp
 var sv = UnityEditor.SceneView.lastActiveSceneView;

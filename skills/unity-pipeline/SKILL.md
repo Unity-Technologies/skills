@@ -197,6 +197,16 @@ it is transactional, and then it also refuses any command that isn't read-only o
 
 Always give a `capture` command `--output-path`: without it the image comes back inline as base64.
 
+In a URP project, the URP package adds `urp` capture commands; run `unity command --query capture`
+to check they're listed, since older URP versions don't have them. They fail until a URP asset is
+assigned. `urp capture_buffers` renders a camera offscreen and saves rendering buffers as PNGs,
+such as color, depth, normals, albedo, lighting, shadow maps and `object_id`. `urp list_buffers`
+lists the buffers a camera supports, and why it doesn't support the others.
+
+```bash
+unity command urp capture_buffers --camera MyCamera --buffers color,object_id   # object_id.png colors each object; object_id.json maps colors to objects, their materials and shaders, unsaved changes and shader compile errors
+```
+
 ## 7. Running C# in the Editor
 
 Use a command when one exists. Otherwise:

@@ -1099,6 +1099,9 @@ Two independent switches:
 | Cloud Code's own Editor/authoring logging, including local server operation | **Verbose Logging** in **Project Settings > Services > Cloud Code**, backed by the `ENABLE_UNITY_CLOUD_CODE_AUTHORING_VERBOSE_LOGGING` define |
 | Client-side traffic — scope resolution, pushes, RPC calls | add the `ENABLE_CLOUDBEHAVIOUR_LOGS` scripting define; the generated client code's log calls are `[Conditional]` on it, so they compile out without it |
 
+`Logger` follows the same rules as a module's `ILogger<T>`: no asmdef edit, no logging DLL, and no
+`Console` calls. See [Logging](cloud-code-modules.md#logging).
+
 Local server infrastructure logging defaults to non-verbose, so turn Verbose Logging on before chasing a
 deployment or connection problem.
 
