@@ -2,6 +2,7 @@
 
 ## Contents
 
+- [v0.14.0 — 2026-12-17 — External Dependency Manager and LevelPlay components](#v0140--2026-12-17--external-dependency-manager-and-levelplay-components)
 - [v0.13.0 — 2026-11-23 — Skill quality checklist updates](#v0130--2026-11-23--skill-quality-checklist-updates)
 - [v0.12.0 — 2026-11-19 — App and ad units through the Management API](#v0120--2026-11-19--app-and-ad-units-through-the-management-api)
 - [v0.11.0 — 2026-11-19 — Project-aware placement proposals](#v0110--2026-11-19--project-aware-placement-proposals)
@@ -9,6 +10,26 @@
 - [v0.9.0 — 2026-08-17 — SDK 9.x migration support](#v090--2026-08-17--sdk-9x-migration-support)
 - [v0.8.0 — 2026-08-05 — Version-aware ILRD (SDK 9.5.0), rewarded load lifecycle, and improved activation](#v080--2026-08-05--version-aware-ilrd-sdk-950-rewarded-load-lifecycle-and-improved-activation)
 - [v0.7.0 — 2026-06-12 — Initial public beta release](#v070--2026-06-12--initial-public-beta-release)
+
+## v0.14.0 — 2026-12-17 — External Dependency Manager and LevelPlay components
+
+The skill puts Unity's External Dependency Manager (EDM) first for package 9.7.0 and later, offers LevelPlay components as an option, and no longer suggests bid floor values.
+
+**Added:**
+- An optional LevelPlay components path (`references/components.md`) for package 9.6.0 and later. The agent offers it, guides the user through the menu steps, and writes only the reward script.
+- A components entry in the documentation topic map.
+- A pointer to the Swift Package Manager launch entry (the app quits unexpectedly or shows no ads) on the Unity troubleshooting page.
+
+**Changed:**
+- Dependency steps put EDM first for package 9.7.0 and later, and keep Mobile Dependency Resolver for older setups.
+- Bid floors stay optional, and the skill no longer suggests values or ranges.
+- Trimmed repeated text, which reduced the size of the skill.
+
+**Fixed:**
+- The network key table no longer lists myTarget, lists the Voodoo key as Helix, and uses the network names shown in the Network Manager.
+- Migration guidance no longer says the new package re-ships Mobile Dependency Resolver.
+- Fixed the platform reference for the account-only path in the Management API guide.
+- Added a step to the Unity Ads migration to delete the old Unity Ads scripts.
 
 ## v0.13.0 — 2026-11-23 — Skill quality checklist updates
 
@@ -136,7 +157,3 @@ First release of the LevelPlay Unity integration skill, released as public beta.
 - iOS setup (App Tracking Transparency, SKAdNetwork)
 - Impression-level revenue tracking (ILRD)
 - Testing guidance using mock ads and the LevelPlay Test Suite
-
-## Feedback
-
-This skill is currently in beta. [Share your feedback here](https://docs.google.com/forms/d/e/1FAIpQLSe7WvWozJ67KjgOLglSBvLug8JdgEYk895nn_BHZs0HS_bWJA/viewform).

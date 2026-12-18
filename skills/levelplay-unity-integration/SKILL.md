@@ -7,9 +7,9 @@ description: Integrates LevelPlay mediation into a Unity game and proposes where
 
 Base editor-side checks on the actual project rather than assumptions — read the project files, or ask the user to confirm in the Editor. The C# scripts generated in this skill are MonoBehaviour files for the user to save to their project, not for inline execution.
 
-This skill covers the LevelPlay integration path only; it does not cover other mediation SDKs. If the user explicitly asks about alternatives, acknowledge that alternatives exist and point them to those vendors' own documentation — do not describe, characterize, or make claims about competitor products.
+This skill covers the LevelPlay integration path only. It does not cover other mediation SDKs. If the user asks about alternatives or asks which is better, do not compare, rank, describe, or make claims about any competitor product, and do not answer from general knowledge. Reply: "Other mediation platforms exist, and each vendor's own documentation covers its product. I can't compare them here. Shall I continue with your LevelPlay integration?" Then return to the workflow.
 
-Follow the steps and provide only the files and configurations described in this skill. Do not proactively add steps, create files, or make recommendations based on general knowledge. If the user asks a question outside the scope of this skill, check the skill and reference files first to confirm it is not covered. If it is not, use general knowledge to respond, but do not incorporate additional steps or files into the integration workflow as a result.
+Follow the steps and provide only the files and configurations described in this skill. Do not proactively add steps, create files, or make recommendations based on general knowledge. If the user asks a question outside the scope of this skill, except about competitor products, check the skill and reference files first to confirm it is not covered. If it is not, and the question is about LevelPlay, read the page in the documentation topic map that covers it and answer from that page. Use general knowledge only for questions that are not about LevelPlay. Do not incorporate additional steps or files into the integration workflow as a result.
 
 Do only what's asked. Don't change unrelated assets or files. Avoid long explanations. Never leave verification code in the user's script. Never build logging or detection they didn't ask for. The log lines in this skill's code templates are part of the integration, not verification code, so keep them.
 
@@ -17,7 +17,7 @@ Create a restore point you can roll back to if your changes fail. Before you edi
 
 Follow the integration workflow sequentially, one step at a time. Ask only the questions for the current step — do not gather information for future steps in advance. Wait for the user's response at each checkpoint before proceeding. The Step 2 project profile is read from files, not asked.
 
-**This SKILL.md is the workflow spine. It keeps the decisions, checkpoints, and exact questions; longer code, full API detail, and edge cases live in `references/` and are linked from the relevant step. Read the linked reference when you reach that step — do not answer from general knowledge instead.**
+**This SKILL.md is the workflow spine: the decisions, checkpoints, and exact questions. Longer code, full API detail, and edge cases live in `references/`, linked from the relevant step. Read the linked reference when you reach that step; do not answer from general knowledge.**
 
 ## Read the documentation first
 
@@ -30,7 +30,7 @@ This is because your training knowledge about Unity and LevelPlay might be out o
 
 ## Documentation topic map
 
-Prefer fetching a page directly (for example `WebFetch`) over searching (for example `WebSearch`), because it's faster and lands on the exact page. Only fetch what you need, and only search if you don't have the exact URL. LevelPlay pages on docs.unity.com aren't versioned, so there's no `<VERSION>` to replace. To pick a page, read `references/docs-topic-map.md`, which lists each page and what it covers.
+Prefer fetching a page directly (for example `WebFetch`) over searching, because it lands on the exact page. Fetch only what you need, and search only if you lack the exact URL. LevelPlay pages aren't versioned, so there's no `<VERSION>` to replace. To pick a page, read `references/docs-topic-map.md`.
 
 ## Integration Workflow
 
@@ -83,14 +83,12 @@ Guide through installing the LevelPlay Unity package using Unity Package Manager
 5. Click Install button
 6. Wait for package to download and import
 
-When you install the package, you may see a prompt to install Mobile Dependency Resolver — click **Import** if it appears. This is covered in more detail in the next step.
+Package 9.7.0 and later installs Unity's External Dependency Manager (EDM) automatically on Unity 2022.3 and later, except in batch mode. If the project already uses another dependency manager, a **Change Dependency Manager?** dialog appears. Earlier package versions and older Unity versions might prompt to import Mobile Dependency Resolver (MDR): click **Import**. The next step covers both.
 
 **Then verify it resolved, by reading the project rather than by asking.** The package id is `com.unity.services.levelplay` (its Package Manager display name is **Ads Mediation**; the id is what the project files record). Check both files:
 
 - **`Packages/manifest.json`** lists what the project *asks for*. `com.unity.services.levelplay` must appear under `dependencies`.
 - **`Packages/packages-lock.json`** records what Unity actually *resolved*. The same id must appear here too, with a concrete version. This is the file that answers "did it install", and it is the one to trust.
-
-Both are plain JSON in the project, so this check needs no Editor, no CLI, and nothing from the user. Read them.
 
 > **This is a hard gate, not a formality.** Do not write, generate, or paste a single line of LevelPlay code until `com.unity.services.levelplay` is present in `packages-lock.json`. Skipping ahead produces code that looks correct, compiles nowhere, and fails with `CS0246` on every LevelPlay symbol. If the id is missing from `manifest.json`, the install never happened. If it is in `manifest.json` but not `packages-lock.json`, Unity has not resolved it yet: the Editor may still be importing, or resolution failed. Say which of the two you found, and stop.
 >
@@ -104,25 +102,17 @@ For iOS builds, note that SKAdNetwork configuration will be needed later (refere
 
 ### 4. Resolve Native Dependencies (Critical)
 
-**Critical for Android/iOS builds**: LevelPlay requires native dependency resolution. Without this, code compiles in Unity Editor but fails during platform builds with gradle (Android) or CocoaPods (iOS) errors.
+Without native dependency resolution, code compiles in the Editor but fails in platform builds.
 
 **Platform checkpoint — ask before proceeding:** "Which platform(s) are you targeting — iOS, Android, or both?" Record this. It determines which dependency resolution steps apply here, whether ATT is required (Step 6.5), and which testing steps are relevant (Step 10).
 
 **Set the active build target now.** Switch the project's active build target to Android or iOS via **File ▸ Build Profiles** (called **Build Settings** before Unity 6) → **Switch Platform**. This is required before any testing: LevelPlay only runs on Android/iOS targets, so even mock ads in the Editor (Step 10) do nothing while the target is Standalone/PC/Mac.
 
-**Resolve dependencies for the target platform(s).** LevelPlay requires native Android/iOS libraries that Unity's package manager alone doesn't handle; a dependency manager (MDR, UEDM, or EDM4U) bridges this gap. The full procedure — checking for an existing dependency manager, resolving on Android vs iOS, installing one if the user has none, verification, and the older-version Custom Main Gradle Template — is in **`references/dependency-resolution.md`**. Walk the user through it now, and **if targeting both Android and iOS, complete resolution for both before proceeding.**
+**Resolve dependencies for the target platform(s).** LevelPlay requires native Android/iOS libraries that Unity's package manager alone doesn't handle; a dependency manager bridges this gap: on package 9.7.0 and later with Unity 2022.3 or later, it is Unity's External Dependency Manager (EDM). Whichever dependency resolver the project uses, the steps are in **`references/dependency-resolution.md`**. Walk the user through it now, and **if targeting both Android and iOS, complete resolution for both before proceeding.**
 
 Ask: "Have you run dependency resolution for your target platform(s) without errors?"
 
-**Android API 33+ (Android 13+):** declare the AD_ID permission in AndroidManifest.xml:
-
-```xml
-<uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
-```
-
-Without it, advertising ID access fails on Android 13+ devices. Details in `references/dependency-resolution.md`.
-
-**If dependency resolution fails**, see `references/troubleshooting.md` for gradle and CocoaPods error guidance.
+**Android API 33+ (Android 13+):** declare the AD_ID permission in AndroidManifest.xml (snippet in `references/dependency-resolution.md`).
 
 ### 5. Get App Key and Ad Unit IDs
 
@@ -136,9 +126,7 @@ Before initializing LevelPlay, get the App Key and ad unit ids, through the Leve
 
 **Dashboard:** https://platform.ironsrc.com/
 
-**New to LevelPlay?** Set up your app and ad units first:
-- [Add your app](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/add-app)
-- [Create ad units](https://docs.unity.com/en-us/grow/levelplay/platform/get-started/ad-units)
+Ask: "Do you already have a LevelPlay app and ad units?" If not, read the Add an app and Manage ad units pages from the documentation topic map before the dashboard steps below.
 
 **App Key:** In the dashboard, go to **Apps** in the left sidenav → find your app → copy the alphanumeric string displayed under the app title.
 
@@ -155,8 +143,6 @@ If using AdMob, configure platform-specific app keys in Unity Editor:
 **Configuration:**
 - **Android App Key**: AdMob Android app key
 - **iOS App Key**: AdMob iOS app key
-
-This configuration is required for AdMob to work as a mediation network in LevelPlay.
 
 **Troubleshooting**: If you don't see the 'Ads Mediation' menu in Unity Editor, verify the Ads Mediation package is installed (Step 3) and restart Unity Editor.
 
@@ -219,7 +205,7 @@ If CCPA or COPPA fails to compile, upgrade your Unity package/SDK via **Ads Medi
 
 **First, re-read `Packages/packages-lock.json` and confirm `com.unity.services.levelplay` is there.** Do this every time you reach this point, even if Step 3 already passed earlier in the conversation. It costs one file read, and it is the only item here you can settle without the user. An earlier turn saying the package was installed is not evidence that it is: this check exists because the install step is the one most often skipped, and the resulting code fails with `CS0246` on every LevelPlay symbol. If the id is absent, go back to Step 3 and do not write initialization code.
 
-Then confirm the remaining prerequisites with the user, which are the ones no file can answer. **If the user confirmed they are not using AdMob, omit the Step 6 item.** If Step 4 was already confirmed in this conversation, skip that item and ask only about Step 5 and Step 6 (if AdMob).
+Then confirm the prerequisites no file can answer. **If the user confirmed they are not using AdMob, omit the Step 6 item.** If Step 4 was already confirmed in this conversation, skip that item.
 
 "Please confirm these are working correctly:
 - Step 4: Have you run dependency resolution for your target platform(s) without errors?
@@ -236,9 +222,11 @@ Verify these are working before proceeding."
 
 **If they answer YES:**
 - **Optional — Analytics: ILRD Wiring.** Ask this question verbatim — do not summarize or rephrase it: "Do you use an analytics or attribution platform (Firebase, AppsFlyer, Adjust, Singular, or custom backend) that needs ad revenue data? If yes, the init script will include a logging stub for Impression Level Revenue (ILRD) — 3 lines of code, no analytics platform setup required yet. (Yes / No / Not sure — defaults to yes)" Record the answer.
-- Proceed with initialization code.
+- Continue below.
 
 LevelPlay SDK must be initialized before loading or showing any ads. Initialization should happen early in the application lifecycle.
+
+**LevelPlay components (optional, package 9.6.0 or later).** Components add the SDK and ads from **GameObject > Monetization** menu items, with no integration code. Offer them once, never as the default, and only if `packages-lock.json` shows package 9.6.0 or later and a search of the scripts, scenes and prefabs finds no LevelPlay or `IronSource.Agent` initialization and no LevelPlay SDK component (a second initialization could run before the privacy and ATT calls). Ask: "Do you want to set up ads with LevelPlay components, using Unity Editor menu items and Inspector settings, or with code?" If the user picks components, follow `references/components.md` for Steps 7 and 9 instead of the options below; otherwise continue below.
 
 **Ask how they want to handle initialization. Present all four options exactly as listed — do not condense or omit any:**
 1. Create a new dedicated script for LevelPlay initialization
@@ -254,7 +242,9 @@ LevelPlay SDK must be initialized before loading or showing any ads. Initializat
 - **SDK 9.5.0+ (current):** add nothing to the initializer — ILRD is delivered per ad instance via `OnAdImpressionDataReady`, wired when each ad is created in Step 9. The global `LevelPlay.OnImpressionDataReady` event is **deprecated on 9.5.0+ and generates a compiler warning** — do not use it.
 - **SDK 9.4.x and earlier:** subscribe to the global `LevelPlay.OnImpressionDataReady` event **before** `LevelPlay.Init()`, add a logging stub, and unsubscribe in `OnDestroy()`. On the iOS coroutine initializer, place the subscription inside `InitializeLevelPlay()` immediately before `LevelPlay.Init(appKey)`.
 
-The exact wiring code for each option (including the iOS coroutine placement) is in `references/initialization-api.md` (Version-Aware ILRD Init Wiring). ILRD callbacks do not fire with mock ads — a device build is needed to verify (see Step 10). For advanced options (user ID, segmentation, consent management), see `references/initialization-api.md`.
+The exact wiring code for each option (including the iOS coroutine placement) is in `references/initialization-api.md` (Version-Aware ILRD Init Wiring). ILRD callbacks do not fire with mock ads — a device build is needed to verify (see Step 10).
+
+Once the initializer is in place, tell the user to press Play with the build target set to Android or iOS and check the **Console** for "LevelPlay SDK initialized successfully". Step 9 asks whether they saw it.
 
 ### 8. Propose Placements
 
@@ -295,6 +285,8 @@ Verify initialization is working before proceeding with ad units."
 
 **Ad format checkpoint — ask before generating any code:** "Which ad formats do you want to implement? Rewarded, Interstitial, Banner, or a combination?" If the user approved a Step 8 proposal, its formats are the answer: skip this question and say "Implementing the formats from your approved proposal: [formats]." Only implement the formats the user selects. They can add more formats later using the 'Adding More Ad Formats Later' section.
 
+If the user chooses components in Step 7, skip the code organization question and follow `references/components.md`. The bid floor question still applies; the user enters any value in the component's **Bid Floor** field.
+
 **First, ask the user how they want to organize the ad code. Do not generate any code until they have answered:**
 
 "How would you like to structure your ad implementation?"
@@ -313,16 +305,13 @@ Based on their answer, adapt your response accordingly (see the code-gen guideli
 
 **Then present the optional bid floor feature (skip for Option 4 — review existing code instead):**
 
-Present bid floor ranges only for the formats the user is implementing in this session. Reference starting ranges: Rewarded: $0.50–$2.00 | Interstitial: $0.20–$1.00 | Banner: $0.05–$0.20. Include only the ranges for formats being implemented.
+Never suggest a value or a range; the user chooses the numbers.
 
-"**Optional — Advanced: Bid Floors**
+"**Optional: Advanced: Bid Floors**
 
-Most publishers skip this initially and add it once they have real dashboard data. You can safely skip now and return to it later.
+Most publishers skip this at first and add it once they have real dashboard data. You can skip it now and return to it later.
 
-If you'd like to set bid floors now: a bid floor sets a minimum bid price (USD) per ad unit — it raises your average eCPM at the cost of lower fill rate. Starting ranges:
-[ranges for formats being implemented]
-
-Reply with values per format, or just say 'skip' — you can add them any time."
+A bid floor sets a minimum bid price (USD) per ad unit. It can raise your average eCPM at the cost of lower fill rate. If you want one, reply with a value per format, or say 'skip'."
 
 **Record the answer per format.** Wire `Config.Builder().SetBidFloor(...)` into the ad construction for any format where a value was provided; formats marked 'skip' use the basic constructor (see the bid-floor examples in `references/best-practices.md`).
 
@@ -349,9 +338,9 @@ For each ad format, follow the implementation guidelines in the detailed referen
 
 ### 10. Testing and Validation
 
-LevelPlay provides two validation approaches for different stages of development. **Full detail — setup, callback-behavior tables, the Test Suite initializer template, and the iOS coroutine placement — is in `references/testing-and-validation.md`. Read it when the user is testing.**
+**Full detail — setup, callback-behavior tables, the Test Suite initializer template, and the iOS coroutine placement — is in `references/testing-and-validation.md`. Read it when the user is testing.**
 
-**Early Development: Mock Ads in Unity Editor.** For rapid iteration and callback testing. Pressing Play in the Editor provides mock ads automatically — but **only if the active build target is Android or iOS** (Standalone/PC/Mac returns no ads; this is the most common "no ads in Editor" cause — see Step 4). Mock ads work with any App Key/Ad Unit ID, but recommend real credentials so they aren't forgotten. Mock ads fire most callbacks (OnAdLoaded/Displayed/Rewarded/Closed) but NOT failure, click, or impression/ILRD callbacks — so test error handling on device. Details and the full callback table: `references/testing-and-validation.md`.
+**Early Development: Mock Ads in Unity Editor.** For rapid iteration and callback testing. Pressing Play in the Editor provides mock ads automatically — but **only if the active build target is Android or iOS** (Standalone/PC/Mac returns no ads; this is the most common "no ads in Editor" cause — see Step 4). Mock ads work with any App Key/Ad Unit ID, but recommend real credentials so they aren't forgotten. Mock ads fire most callbacks (OnAdLoaded/Displayed/Rewarded/Closed) but NOT failure, click, or impression/ILRD callbacks — so test error handling on device.
 
 **Integration Validation: LevelPlay Test Suite (Recommended).** The primary method for comprehensive validation against real ad networks on device. Key rules that must not change:
 - `LevelPlay.SetMetaData("is_test_suite", "enable");` **before** `LevelPlay.Init()`
@@ -360,7 +349,7 @@ LevelPlay provides two validation approaches for different stages of development
 - **Remove both lines before production release.**
 - iOS coroutine initializer: put `SetMetaData` as the first line inside `InitializeLevelPlay()` before `Init` (not in `Start()`).
 
-Add the two lines to the existing `LevelPlayInitializer.cs` (don't create a new file). The full setup, the standalone template for users without an initializer, and the testing workflow are in `references/testing-and-validation.md`.
+Add the two lines to the existing `LevelPlayInitializer.cs` (don't create a new file). On the components path, follow the Test section of `references/components.md` instead.
 
 #### Production Release Checklist
 
@@ -378,7 +367,7 @@ Before releasing to production:
   - [ ] Tested on physical iOS device (not just simulator)
 - [ ] **Android-specific requirements completed** (if targeting Android):
   - [ ] Google Play Services dependencies resolved (Step 4 completed)
-  - [ ] AD_ID permission added to AndroidManifest.xml if targeting API 33+ (see Step 4)
+  - [ ] AD_ID permission added to AndroidManifest.xml if targeting API 33+ (see `references/dependency-resolution.md`)
   - [ ] Tested on physical Android device
 - [ ] Tested with real ads in production environment
 - [ ] Ad frequency capping implemented (if using interstitials)
@@ -405,21 +394,11 @@ When you finish, give the user a short checklist of what you did and why:
 
 ## Adding More Ad Formats Later
 
-If you've already integrated some ad formats and want to add more:
-
-1. **Skip to Step 9** - You don't need to repeat the initial setup steps. Before proceeding, verify your existing initialization still works by checking the Unity console for the 'LevelPlay SDK initialized successfully' log.
+1. **Skip to Step 9** - You don't need to repeat the initial setup steps. Before proceeding, verify your existing initialization still works: in Play mode, check the Unity console for the 'LevelPlay SDK initialized successfully' log, or, on the components path, that the ad loads with no errors.
 2. **Choose the additional formats** you want to implement
-3. **Follow the same organization pattern** you used before:
-   - If you created separate manager scripts, create a new manager script for the new format
-   - If you used a unified AdManager, add the new format's code to your existing AdManager class
-   - If you used code snippets, integrate new snippets following the same pattern
-4. **Follow the same implementation guidelines** from Step 9 for the new ad format
-5. **Test the new format** following Step 10 testing guidelines
+3. **Follow the same organization pattern** as before (separate manager scripts, a unified AdManager, or snippets) and the Step 9 guidelines for the new format.
+4. **Test the new format** following Step 10.
 
-
-## Best Practices
-
-Before implementing ad code, read `references/best-practices.md`. It covers loading strategy (per format), placement strategy, error handling and graceful degradation, memory management, frequency management, and common mistakes to avoid — incorporate these patterns into all ad implementations.
 
 ## Common Issues and Solutions
 
@@ -427,10 +406,10 @@ If the user reports a problem, route to the matching issue in `references/troubl
 
 | Symptom | Likely root cause | Action |
 |---|---|---|
-| `CS0246` on `Unity.Services.LevelPlay`; red underlines on all LevelPlay code | Ads Mediation package not installed | Stop giving code; check `Packages/packages-lock.json` for `com.unity.services.levelplay`; install (Step 3); restart Editor; then resume. See troubleshooting.md. |
-| Android gradle / iOS build fails with dependency errors; compiles in Editor but fails at build | Native dependencies not resolved | Resolve dependencies (Step 4 / dependency-resolution.md); verify `Assets/Plugins/Android/`; rebuild. See troubleshooting.md. |
-| Ads not loading | SDK not initialized, wrong App Key, ad created before init, or no connectivity | Confirm `OnInitSuccess` fires before creating ads; check App Key; test on device. See troubleshooting.md. |
-| Callbacks not firing | Events registered after init, missing subscriptions, or script destroyed | Register callbacks before `Init()`; verify subscriptions; use a persistent GameObject. See troubleshooting.md. |
+| `CS0246` on `Unity.Services.LevelPlay`; red underlines on all LevelPlay code | Ads Mediation package not installed | Stop giving code; check `Packages/packages-lock.json` for `com.unity.services.levelplay`; install (Step 3); restart Editor; then resume. |
+| Android gradle / iOS build fails with dependency errors; compiles in Editor but fails at build | Native dependencies not resolved | Resolve dependencies (Step 4 / dependency-resolution.md); verify `Assets/Plugins/Android/`; rebuild. |
+| Ads not loading | SDK not initialized, wrong App Key, ad created before init, or no connectivity | Confirm `OnInitSuccess` fires before creating ads; check App Key; test on device. |
+| Callbacks not firing | Events registered after init, missing subscriptions, or script destroyed | Register callbacks before `Init()`; verify subscriptions; use a persistent GameObject. |
 | Platform-specific build errors (iOS SKAdNetwork/ATT/frameworks; Android Play Services/manifest/gradle) | Platform setup incomplete | See troubleshooting.md and `references/ios-setup.md`. |
 | Android build fails resolving `com.ironsource.sdk` dependencies from `android-sdk.is.com` (worked before; nothing changed) | Dependencies moved to Maven Central; the old is.com repository was shut down | Follow Scenario D in `references/migration-sdk-9.md`: delete the stale dependency XMLs, reinstall via Network Manager, verify no is.com references remain. |
 
@@ -447,6 +426,7 @@ Read specific references based on what the user is doing:
 - **[`references/placement-strategy.md`](references/placement-strategy.md)**: The placement proposal (Step 8) and wiring approved placements (Step 9)
 - **[`references/management-api.md`](references/management-api.md)**: Finding or creating the app and ad units through the LevelPlay Management API (Step 5, then after Step 8)
 - **`references/best-practices.md`**: Strategy detail and frequency caps (Step 8), the Step 9 code-generation guidelines, optimization
+- **`references/components.md`**: The optional LevelPlay components path (Steps 7 and 9)
 - **`references/ilrd-api.md`**: Wiring ILRD to an analytics platform
 - **`references/testing-and-validation.md`**: Mock ads and the Test Suite (Step 10)
 - **`references/troubleshooting.md`**: Compile/build errors, ads not loading, callbacks not firing
@@ -463,12 +443,8 @@ Read specific references based on what the user is doing:
 
 **Existing project** ("existing GameManager, add interstitials between levels"): same spine; the profile cites the level-end method in `GameManager.cs`, Step 8 proposes a Balanced interstitial there, and Step 9 asks to see `GameManager.cs` then provides Option-2 snippets.
 
-## Core Rules (reminder)
+## Core Rule (reminder)
 
-These repeat the rules at the top of this file — they are the guardrails that matter most, restated here so they stay in view at the end of a long workflow:
+The rules at the top of this file apply throughout. One more:
 
-- Base editor-side checks on the actual project rather than assumptions — read the project files, or ask the user to confirm in the Editor. The C# scripts generated in this skill are MonoBehaviour files for the user to save to their project, not for inline execution.
-- This skill covers the LevelPlay integration path only; it does not cover other mediation SDKs. If the user explicitly asks about alternatives, acknowledge that alternatives exist and point them to those vendors' own documentation — do not describe, characterize, or make claims about competitor products.
-- Follow the steps and provide only the files and configurations described in this skill. Do not proactively add steps, create files, or make recommendations based on general knowledge. If the user asks a question outside the scope of this skill, check the skill and reference files first to confirm it is not covered. If it is not, use general knowledge to respond, but do not incorporate additional steps or files into the integration workflow as a result.
-- Follow the integration workflow sequentially, one step at a time. Ask only the questions for the current step — do not gather information for future steps in advance. Wait for the user's response at each checkpoint before proceeding. The Step 2 project profile is read from files, not asked.
 - When a step points to a reference file, read that reference and use its content — do not substitute general knowledge. Present the four init options (Step 7) and four organization options (Step 9) exactly as written, and ask the ILRD question (Step 7) verbatim.

@@ -5,7 +5,7 @@ table in the workflow. Read this when the user reports a compile error, a build 
 callbacks not firing, or a platform-specific build error.
 
 **Note**: This section addresses issues that can occur during integration. If you haven't started the
-integration yet, begin with Step 1: Verify Environment.
+integration yet, begin with Step 1: Verify Unity Environment.
 
 ## Contents
 - [CS0246 — namespace 'Unity.Services.LevelPlay' not found](#cs0246--namespace-unityserviceslevelplay-not-found)
@@ -44,17 +44,17 @@ integration yet, begin with Step 1: Verify Environment.
 - Build succeeds in Editor but crashes immediately on device
 
 **Solutions:**
-1. Verify you have a dependency manager installed (Mobile Dependency Resolver, Unity External Dependency Manager, or EDM4U)
-2. Check your project's Assets folder for dependency manager tools
+1. Read the package version in `Packages/packages-lock.json`. On 9.7.0 or later with Unity 2022.3 or later, the package installs Unity's External Dependency Manager (EDM) automatically.
+2. Otherwise, check the project's **Assets** folder for a dependency manager (Mobile Dependency Resolver or EDM4U).
 3. Run dependency resolution:
-   - **Android (newer MDR versions)**: Should auto-resolve on build. If failing, manually resolve via Assets > Mobile Dependency Resolver > Android Resolver > Resolve
-   - **Android (older/other managers)**: Assets > [Your Dependency Manager] > Android Resolver > Resolve
-   - **iOS (all managers)**: Assets > [Your Dependency Manager] > iOS Resolver > Install Cocoapods
+   - **Android**: should resolve on build. If it fails, resolve manually: **Assets > External Dependency Manager > Android Resolver > Resolve**, or **Assets > Mobile Dependency Resolver > Android Resolver > Resolve** for MDR.
+   - **iOS**: **Assets > External Dependency Manager > iOS Resolver > Install CocoaPods**, or **Install Cocoapods** under the manager's **iOS Resolver** menu for MDR or EDM4U.
 4. Verify resolution:
    - **Android**: Check `Assets/Plugins/Android/` for gradle files
    - **iOS**: Look for Podfile or CocoaPods confirmation in console
-5. If you don't have a dependency manager, restart Unity - you should see a prompt to install Mobile Dependency Resolver
+5. If the project has no dependency manager, restart Unity. The package prompts to import MDR on package versions before 9.7.0 or Unity before 2022.3, and installs EDM otherwise.
 6. Rebuild for your target platform after resolution
+7. If an iOS build quits unexpectedly at launch or shows no ads with Swift Package Manager, read the "iOS app quits unexpectedly at launch or shows no ads with Swift Package Manager" entry on the [Unity troubleshooting page](https://docs.unity.com/en-us/grow/levelplay/sdk/unity/troubleshooting.md)
 
 **Prevention**: Complete Step 4 (dependency resolution) before building for Android/iOS.
 

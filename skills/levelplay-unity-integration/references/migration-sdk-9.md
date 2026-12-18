@@ -26,7 +26,7 @@ SDK 9.0.0 introduced breaking changes: the new `LevelPlay.Init()` API replaces `
 
 1. **Record Developer Settings values** (app keys, app IDs) from **Ads Mediation > Developer Settings** — they are lost during upgrade. Ask the user to save them and wait for their confirmation before proceeding.
 2. **Record the installed network adapters** (check **Ads Mediation > Network Manager**, or list the `IS*AdapterDependencies.xml` files under `Assets > LevelPlay > Editor`) so the same set can be reinstalled after the upgrade.
-3. **List exactly what will be deleted and why** (deleting Mobile Dependency Resolver is safe — the new package re-ships it), and get the user's explicit confirmation before deleting anything. Never delete folders unannounced.
+3. **List exactly what will be deleted and why** (deleting Mobile Dependency Resolver is safe: package 9.7.0 or later with Unity 2022.3 or later installs EDM, and otherwise the package prompts to import MDR again), and get the user's explicit confirmation before deleting anything. Never delete folders unannounced.
 
 ### A1: Upgrading via .unitypackage
 
@@ -530,7 +530,7 @@ For projects using the `Advertisement Legacy` Unity package.
 ### Step 1: Install LevelPlay Package
 
 1. **Window > Package Manager** → Packages: Unity Registry → search **Ads Mediation** → **Install**
-2. If prompted to install Mobile Dependency Resolver, click **Import**
+2. On package 9.7.0 or later with Unity 2022.3 or later, the package installs EDM. Otherwise, click **Import** if prompted to install Mobile Dependency Resolver
 3. Do **not** remove Advertisement Legacy yet — keep both until migration is complete
 
 ### Step 2: Configure LevelPlay Dashboard
@@ -608,6 +608,7 @@ Use the Ad Unit API examples from [Scenario C](#scenario-c-migrate-ad-unit-apis)
 Only after verifying all ads work correctly:
 
 1. **Window > Package Manager** → Packages: In Project → select **Advertisement Legacy** → **Remove**
+2. Delete the old Unity Ads scripts that nothing uses any more, then rebuild.
 
 ⚠ Do not remove until all ad implementations are tested and working.
 

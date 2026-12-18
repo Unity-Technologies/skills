@@ -79,30 +79,29 @@ LevelPlayPrivacySettings.SetGDPRConsents(new Dictionary<string, bool> {
 | Network Key | Ad Network |
 |-------------|------------|
 | `UnityAds` | Unity Ads |
-| `AdMob` | Google AdMob |
+| `AdMob` | Google (AdMob and Ad Manager) |
 | `AppLovin` | AppLovin |
 | `APS` | Amazon Publisher Services |
 | `BidMachine` | BidMachine |
-| `Bigo` | Bigo Ads |
+| `Bigo` | BIGO Ads |
 | `Chartboost` | Chartboost |
 | `Facebook` | Meta Audience Network |
-| `Fyber` | Digital Turbine (Fyber) |
+| `Fyber` | DT Exchange |
 | `HyprMx` | HyprMX |
 | `InMobi` | InMobi |
-| `Line` | LINE Ads |
+| `Line` | LY Ads Network |
 | `Mintegral` | Mintegral |
 | `MobileFuse` | MobileFuse |
 | `Moloco` | Moloco |
-| `MyTarget` | myTarget |
 | `Ogury` | Ogury |
 | `Pangle` | Pangle (TikTok) |
 | `PubMatic` | PubMatic |
 | `Smaato` | Smaato |
 | `SuperAwesome` | SuperAwesome |
 | `Verve` | Verve |
-| `Voodoo` | Voodoo |
-| `Vungle` | Vungle |
-| `Yandex` | Yandex Ads |
+| `Voodoo` | Helix |
+| `Vungle` | Liftoff Monetize |
+| `Yandex` | Yandex |
 | `YSO` | YSO |
 
 ### Complete GDPR Implementation Example
