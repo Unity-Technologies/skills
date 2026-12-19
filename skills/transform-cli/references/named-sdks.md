@@ -2,9 +2,11 @@
 
 Relative paths in this file resolve to the skill directory, the folder above `references/`.
 
-Every SDK the CLI knows has a name, and the name is what you type. Run `unity transform sdk --help` and `unity transform sdk <command> --help` for the flags this build takes.
+Every SDK the CLI knows has a name, and the name is what you type. Run `unity transform sdk --help` and `unity transform sdk <command> --help` for the flags this build takes. The docs explain SDKs in full: [SDK management](https://docs.unity.com/en-us/transform-cli/sdk-management.md) lists the pages.
 
 ## Scopes
+
+[Choose the SDK a command uses](https://docs.unity.com/en-us/transform-cli/sdk-choose.md)
 
 | Scope | Command | Lifetime |
 |---|---|---|
@@ -14,12 +16,14 @@ Every SDK the CLI knows has a name, and the name is what you type. Run `unity tr
 
 ## Get an SDK
 
+[Install, update, and remove SDKs](https://docs.unity.com/en-us/transform-cli/sdk-install.md)
+
 1. Run `unity transform sdk status --json` to see what is installed.
 2. If the user wants the newest published build, run `unity transform sdk install`. It downloads, verifies, names the build after its version and makes it the default.
 3. If the user already has an SDK folder (a local build, for example), run `unity transform sdk install --path <dir> --name <name>`. It registers the folder in place and copies nothing, so a dev build keeps tracking its own rebuilds. `<dir>` is the SDK root or its `bin/`; a folder with no `pxz.pyd` / `pxz.so` fails with `SDK_INVALID` (exit 2). The name can't be a version (such as `2026.5.0.0`) or `latest`, because a download claims those: use `2026.5.0.0-local` or `dev`.
-4. Run `unity transform sdk status --json` again and check the name appears with the expected path, and its Python runtime is `ready`. A `missing` runtime comes with the command that sets it up without downloading the SDK again.
+4. Run `unity transform sdk status --json` again and check the name appears with the expected path, and its Python runtime is `ready`. A `missing` or `incomplete` runtime comes with the command that sets it up without downloading the SDK again.
 
-`sdk install` makes the new SDK the default; `--no-use` keeps the current default. Pass `--no-use` when the user only wants to try or compare a build, because every later session started without `--sdk` would otherwise run it. `sdk status` checks for a newer published build every time it runs (`updateAvailable`, `latest` in `data`); the other commands read a cache refreshed at most once a day. The CLI's own downloads go through `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` and honor `NO_PROXY`, read from the process environment only, not `~/.transform/.env`.
+`sdk install` makes the new SDK the default; `--no-use` keeps the current default. A build for another platform (`--platform`) is named `<version>-<platform>` and never becomes the default, and `sdk use`, or `--sdk` on a command that runs it (`session new`, `run --isolated`, `sdk api`, `license activate`), refuses one with `SDK_INVALID` (exit 2), because it can't run on this machine; `doctor --sdk` fails its `sdk` check with that code in `data.checks` and still exits 0 (`DOCTOR_FAILED`, exit 6, with `--ci`). Pass `--no-use` when the user only wants to try or compare a build, because every later session started without `--sdk` would otherwise run it. `sdk status` checks for a newer published build every time it runs (`updateAvailable`, `latest` in `data`); the other commands read a cache refreshed at most once a day. The CLI's own downloads go through `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` and honor `NO_PROXY`, read from the process environment only, not `~/.transform/.env` ([Files and environment variables reference](https://docs.unity.com/en-us/transform-cli/files-and-variables.md)).
 
 ## Rules
 
@@ -30,7 +34,7 @@ Every SDK the CLI knows has a name, and the name is what you type. Run `unity tr
 
 ## Licenses
 
-Downloading a build doesn't license it, and a session checks its license as it starts. One license covers every SDK build on the machine, so a new build needs no license step.
+[License the SDK](https://docs.unity.com/en-us/transform-cli/sdk-license.md). Downloading a build doesn't license it, and a session checks its license as it starts. One license covers every SDK build on the machine, so a new build needs no license step.
 
 If a session fails at startup with `NO_LICENSE`, run `unity transform license status --json` and tell the user what it reports. Both fixes change their machine, so ask first:
 

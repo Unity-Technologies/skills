@@ -230,7 +230,7 @@ commands of its own and run them. The body file keeps the names out of the shell
    the setup steps from [Credentials](#credentials-and-how-the-agent-handles-them) and stop until
    they reply.
 2. **Authenticate** and confirm `auth ok`. On failure, use the table above.
-3. **Match the app for each target platform.** Take the target platforms the user confirmed at Step 4,
+3. **Match the app for each target platform.** Take the target platforms the user confirmed (at Step 4, or in the request on the account-only path),
    because the Step 2 row is only an inference and the user may have chosen differently, and the
    product name from the Step 2 profile. List the active apps and match each platform by app name and platform. Reuse
    a match: show its `appKey`, because creating a second app for the same game splits its reporting.

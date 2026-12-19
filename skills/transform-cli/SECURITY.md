@@ -6,7 +6,7 @@ This skill has the agent run Python against the Asset Transformer SDK in a Trans
 
 | Risk | Capability | Why it is accepted |
 |---|---|---|
-| `SEC_POWER_CAP` | Runs agent-written Python, and workflow files, in a local Transform CLI session through `run code`, `run file` and `workflow run` | A session is a Python process on the user's own machine, running as that user, so a script can do what that user's account can do and no more, as a Python script the user ran with the SDK could. The skill uses a dedicated command when one covers the step, and keeps scripts for SDK calls no command makes. |
+| `SEC_POWER_CAP` | Runs agent-written Python, a Python script the user names, and workflow files, in a local Transform CLI session through `run code`, `run file` and `workflow run` | A session is a Python process on the user's own machine, running as that user, so a script can do what that user's account can do and no more, as a Python script the user ran with the SDK could. The skill uses a dedicated command when one covers the step, and keeps scripts for SDK calls no command makes. |
 
 ## Mitigations
 
