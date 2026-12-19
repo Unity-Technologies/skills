@@ -414,7 +414,7 @@ Create an interstitial ad object with custom configuration.
 **Usage:**
 ```csharp
 var configBuilder = new LevelPlayInterstitialAd.Config.Builder();
-configBuilder.SetBidFloor(1.0); // Minimum bid price in USD
+configBuilder.SetBidFloor(bidFloorUsd); // Minimum bid price in USD, a value the user specifies
 var config = configBuilder.Build();
 LevelPlayInterstitialAd interstitialAd = new LevelPlayInterstitialAd("your_ad_unit_id", config);
 ```
@@ -433,7 +433,7 @@ var configBuilder = new LevelPlayInterstitialAd.Config.Builder();
 
 **Set minimum bid price:**
 ```csharp
-configBuilder.SetBidFloor(1.0); // Minimum bid price in USD ($1.00 CPM)
+configBuilder.SetBidFloor(bidFloorUsd); // Minimum bid price in USD, a value the user specifies
 ```
 
 **When to use:** Set a minimum bid price in USD for ad requests.
